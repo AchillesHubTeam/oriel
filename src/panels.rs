@@ -440,7 +440,7 @@ impl ChromaRoot {
                     .rounded(px(14.0))
                     .cursor_pointer()
                     .bg(rgb(if is_sel { theme.accent } else { theme.hover }))
-                    .text_color(if is_sel { rgb(0xFFFFFF).into() } else { rgb(theme.ink).into() })
+                    .text_color(if is_sel { rgb(0xFFFFFF) } else { rgb(theme.ink) })
                     .text_size(px(12.0))
                     .on_mouse_down(MouseButton::Left, cx.listener(move |this, _e, _w, cx| {
                         cx.stop_propagation();
@@ -832,7 +832,8 @@ impl ChromaRoot {
                                 if src.trim().is_empty() {
                                     return;
                                 }
-                                match this.shared.lock_scripts().install(&src, "paste") {
+                                let result = this.shared.lock_scripts().install(&src, "paste");
+                                match result {
                                     Ok(id) => {
                                         this.save_scripts();
                                         this.set_field_text(&FieldId::ScriptImport, "", false);
@@ -1512,7 +1513,7 @@ impl ChromaRoot {
                         .rounded(px(7.0))
                         .cursor_pointer()
                         .bg(rgb(if is_sel { theme.accent } else { theme.hover }))
-                        .text_color(if is_sel { rgb(0xFFFFFF).into() } else { rgb(theme.ink).into() })
+                        .text_color(if is_sel { rgb(0xFFFFFF) } else { rgb(theme.ink) })
                         .text_size(px(12.5))
                         .on_mouse_down(MouseButton::Left, cx.listener(move |this, _e, _w, cx| {
                             cx.stop_propagation();
@@ -1579,7 +1580,7 @@ impl ChromaRoot {
                         .rounded(px(7.0))
                         .cursor_pointer()
                         .bg(rgb(if is_sel { theme.accent } else { theme.hover }))
-                        .text_color(if is_sel { rgb(0xFFFFFF).into() } else { rgb(theme.ink).into() })
+                        .text_color(if is_sel { rgb(0xFFFFFF) } else { rgb(theme.ink) })
                         .text_size(px(12.5))
                         .on_mouse_down(MouseButton::Left, cx.listener(move |this, _e, _w, cx| {
                             cx.stop_propagation();
@@ -1678,7 +1679,7 @@ impl ChromaRoot {
                         .rounded(px(7.0))
                         .cursor_pointer()
                         .bg(rgb(if is_sel { theme.accent } else { theme.hover }))
-                        .text_color(if is_sel { rgb(0xFFFFFF).into() } else { rgb(theme.ink).into() })
+                        .text_color(if is_sel { rgb(0xFFFFFF) } else { rgb(theme.ink) })
                         .text_size(px(12.5))
                         .on_mouse_down(MouseButton::Left, cx.listener(move |this, _e, _w, cx| {
                             cx.stop_propagation();

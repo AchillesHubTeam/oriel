@@ -76,7 +76,7 @@ impl Render for ChromaRoot {
                     }))
                     .into_any_element()
             } else {
-                div().flex_shrink_0().w(px(0.0))
+                div().flex_shrink_0().w(px(0.0)).into_any_element()
             };
             if self.prefs.sidebar_right {
                 div()

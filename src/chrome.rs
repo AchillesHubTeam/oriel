@@ -316,7 +316,7 @@ impl ChromaRoot {
                     let sid = sid.clone();
                     move |this, _e, _w, cx| {
                         cx.stop_propagation();
-                        this.space_menu = Some(sid);
+                        this.space_menu = Some(sid.clone());
                         cx.notify();
                     }
                 }))
@@ -450,8 +450,8 @@ impl ChromaRoot {
             return col.into_any_element();
         }
 
-        let pins = self.session.pins_for_space(&active_space);
-        let global_pins: Vec<_> = self.session.pins.iter().filter(|p| p.space_id.is_none()).collect();
+        let pins: Vec<oriel_model::Pin> = self.session.pins_for_space(&active_space).into_iter().cloned().collect();
+        let global_pins: Vec<oriel_model::Pin> = self.session.pins.iter().filter(|p| p.space_id.is_none()).cloned().collect();
         let square_pins: Vec<_> = pins.iter().chain(global_pins.iter()).filter(|p| !p.listed).collect();
         let listed_pins: Vec<_> = pins.iter().chain(global_pins.iter()).filter(|p| p.listed).collect();
         if !square_pins.is_empty() || !listed_pins.is_empty() {
@@ -475,7 +475,7 @@ impl ChromaRoot {
             col = col.child(pin_box);
         }
 
-        let tabs = self.session.space_tabs(&active_space);
+        let tab_ids: Vec<String> = self.session.space_tabs(&active_space).iter().map(|t| t.id.clone()).collect();
         let mut tab_list = div()
             .id(format!("tabs-{active_space}"))
             .flex_1()
@@ -486,8 +486,10 @@ impl ChromaRoot {
             .gap(px(2.0))
             .px(px(8.0))
             .py(px(4.0));
-        for tab in tabs {
-            tab_list = tab_list.child(self.tab_row(tab, theme, cx));
+        for tid in &tab_ids {
+            if let Some(tab) = self.session.tab(tid).cloned() {
+                tab_list = tab_list.child(self.tab_row(&tab, theme, cx));
+            }
         }
         col = col.child(tab_list);
         col = col.child(self.sidebar_bottom(theme, cx, false));
@@ -596,7 +598,7 @@ impl ChromaRoot {
                 let tab_id = tab_id.clone();
                 move |this, e: &MouseDownEvent, window, cx| {
                     cx.stop_propagation();
-                    if e.modifiers.ctrl && e.click_count == 1 {
+                    if e.modifiers.control && e.click_count == 1 {
                         // Ctrl+click: close (matches Ctrl+W semantics).
                         this.close_tab(&tab_id, window, cx);
                     } else if e.click_count == 2 {
@@ -1254,7 +1256,7 @@ impl ChromaRoot {
                     .hover(move |s| s.bg(rgb(theme.hover)))
                     .on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, window, cx| {
                         cx.stop_propagation();
-                        if e.modifiers.ctrl || e.click_count == 2 {
+                        if e.modifiers.control || e.click_count == 2 {
                             this.new_tab(Some(url.clone()), false, window, cx);
                         } else {
                             this.navigate_active(&url, cx);
