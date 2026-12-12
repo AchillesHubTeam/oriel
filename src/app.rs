@@ -26,6 +26,7 @@ use oriel_model::{
 use cef_rs_gpui::CefBrowser;
 use cef_rs_gpui::contracts::ShortcutId;
 use cef_rs_gpui::dispatcher::UiWakeSender;
+use cef_rs_gpui::ports::UiDispatcher as _;
 use cef_rs_gpui::host_capabilities::{
     CertificateErrorRequest, ClientCertificateRequest, DownloadId, DownloadRequest,
     FileDialogKind, FileDialogRequest, HostRequestId, JsDialogKind, JsDialogRequest,
@@ -1598,10 +1599,10 @@ impl EntityInputHandler for ChromaRoot {
             buf.replace_in_utf16_range(range, text, multiline);
         }
         window.notify_text_input_changed(&focus);
-        if let Some(FieldId::Find(tab)) = fid {
-            self.run_find(&tab, cx);
+        if let Some(FieldId::Find(tab)) = &fid {
+            self.run_find(tab, cx);
         }
-        if let Some(FieldId::Address(tab)) = fid {
+        if let Some(FieldId::Address(tab)) = &fid {
             self.refresh_suggestions(&tab, cx);
         }
         cx.notify();
@@ -1624,12 +1625,12 @@ impl EntityInputHandler for ChromaRoot {
             has_marked = buf.marked_range.is_some();
         }
         window.notify_text_input_changed(&focus);
-        if let Some(FieldId::Find(tab)) = fid {
+        if let Some(FieldId::Find(tab)) = &fid {
             if !has_marked {
-                self.run_find(&tab, cx);
+                self.run_find(tab, cx);
             }
         }
-        if let Some(FieldId::Address(tab)) = fid.clone() {
+        if let Some(FieldId::Address(tab)) = &fid {
             self.refresh_suggestions(&tab, cx);
         }
         cx.notify();

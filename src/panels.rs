@@ -3,7 +3,7 @@
 
 use gpui::{
     AnyElement, Context, Hsla, InteractiveElement as _, IntoElement, MouseButton,
-    ParentElement as _, Styled as _, Window, div, px, rgb,
+    ParentElement as _, StatefulInteractiveElement as _, Styled as _, Window, div, px, rgb,
 };
 use oriel_model::{Look, TabLayout};
 
@@ -182,9 +182,9 @@ impl ChromaRoot {
                 })),
         );
         let mut body = div()
-            .overflow_y_scroll()
             .id("reader-body")
             .flex_1()
+            .overflow_y_scroll()
             .min_h_0()
             .px(px(48.0))
             .py(px(28.0))
@@ -209,7 +209,7 @@ impl ChromaRoot {
                 }
             }
         }
-        col = col.child(body).into_any_element()
+        col.child(body).into_any_element()
     }
 
     pub fn render_load_error(&mut self, tab_id: &str, theme: &Theme, cx: &mut Context<Self>) -> AnyElement {
@@ -289,9 +289,9 @@ impl ChromaRoot {
         let today_start = now - (now % day);
         let entries: Vec<_> = self.history.search(&query, 500).into_iter().cloned().collect();
         let mut list = div()
-            .overflow_y_scroll()
             .id("history-list")
             .flex_1()
+            .overflow_y_scroll()
             .min_h_0()
             .px(px(14.0))
             .pb(px(16.0))
@@ -453,9 +453,9 @@ impl ChromaRoot {
         col = col.child(row);
 
         let mut list = div()
-            .overflow_y_scroll()
             .id("bm-list")
             .flex_1()
+            .overflow_y_scroll()
             .min_h_0()
             .px(px(14.0))
             .pb(px(16.0))
@@ -594,9 +594,9 @@ impl ChromaRoot {
             .bg(rgb(theme.ground))
             .child(panel_header(self, "Downloads", theme, cx, actions.into_any_element()));
         let mut list = div()
-            .overflow_y_scroll()
             .id("dl-list")
             .flex_1()
+            .overflow_y_scroll()
             .min_h_0()
             .px(px(14.0))
             .py(px(10.0))
@@ -690,11 +690,12 @@ impl ChromaRoot {
             }
             DlState::Complete => {
                 let id = id.clone();
+                let id2 = id.clone();
                 head = head.child(icon_btn("dl-open", icons::EXTERNAL, 14.0, rgb(theme.ink_dim).into(), true, theme, cx, move |this, _w, cx| {
                     this.enqueue(HostAction::DlOpenFile { id: id.clone() });
                     cx.notify();
                 }));
-                let id = id.clone();
+                let id = id2;
                 head = head.child(icon_btn("dl-folder", icons::FOLDER, 14.0, rgb(theme.ink_dim).into(), true, theme, cx, move |this, _w, cx| {
                     this.enqueue(HostAction::DlOpenFolder { id: id.clone() });
                     cx.notify();
@@ -847,9 +848,9 @@ impl ChromaRoot {
             );
         let scripts: Vec<_> = self.shared.lock_scripts().scripts.iter().cloned().collect();
         let mut list = div()
-            .overflow_y_scroll()
             .id("script-list")
             .flex_1()
+            .overflow_y_scroll()
             .min_h_0()
             .px(px(14.0))
             .pb(px(16.0))
@@ -984,7 +985,8 @@ impl ChromaRoot {
                 let sid = script_id.to_string();
                 move |this, _w, cx| {
                     let src = this.field_text(&FieldId::ScriptEditor);
-                    match this.shared.lock_scripts().install(&src, "edit") {
+                    let result = this.shared.lock_scripts().install(&src, "edit");
+                    match result {
                         Ok(_) => {
                             this.save_scripts();
                             this.toast("Saved", "");
@@ -1485,9 +1487,9 @@ impl ChromaRoot {
             .bg(rgb(theme.ground))
             .child(panel_header(self, "Settings", theme, cx, div().into_any_element()));
         let mut body = div()
-            .overflow_y_scroll()
             .id("settings-body")
             .flex_1()
+            .overflow_y_scroll()
             .min_h_0()
             .px(px(14.0))
             .py(px(12.0))
@@ -1879,18 +1881,6 @@ impl ChromaRoot {
                         this.submit_js_dialog(true, cx);
                     })),
             );
-            outer = outer.child(
-                div()
-                    .absolute()
-                    .inset_0()
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .bg(rgb(theme.ground))
-                    .opacity(0.0)
-                    .child(card),
-            );
-            // invisible scrim handled by caller sheet; card is centered instead
             let _ = &outer;
             return div()
                 .absolute()

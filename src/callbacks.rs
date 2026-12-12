@@ -235,7 +235,7 @@ impl ChromaRoot {
                 } else {
                     addr.clone()
                 };
-                ui.addr.set_from_external(shown);
+                ui.addr.set_from_external(&shown);
             }
         }
         let _ = private;

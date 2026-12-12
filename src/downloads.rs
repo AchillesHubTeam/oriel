@@ -855,7 +855,7 @@ impl DownloadEngine {
                 t.probe_attempts = 0;
                 self.dirty = true;
                 let id = t.id.clone();
-                events.push(EngineEvent::ProbeReady { id });
+                events.push(EngineEvent::ProbeReady { id: id.clone() });
                 events.push(EngineEvent::Completed { id });
                 return;
             }

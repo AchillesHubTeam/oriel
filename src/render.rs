@@ -3,9 +3,9 @@
 use std::time::Duration;
 
 use gpui::{
-    Animation, AnyElement, Context, InteractiveElement as _, IntoElement, MouseButton,
-    MouseDownEvent, MouseMoveEvent, ParentElement as _, Render, Styled as _, Window, div,
-    ease_out_quint, px, rgb,
+    Animation, AnimationExt as _, AnyElement, Context, InteractiveElement as _, IntoElement,
+    MouseButton, MouseDownEvent, MouseMoveEvent, ParentElement as _, Render, Styled as _, Window,
+    div, ease_out_quint, px, rgb,
 };
 use oriel_model::TabLayout;
 
@@ -74,6 +74,7 @@ impl Render for ChromaRoot {
                         this.sidebar_dragging = true;
                         cx.notify();
                     }))
+                    .into_any_element()
             } else {
                 div().flex_shrink_0().w(px(0.0))
             };
@@ -125,7 +126,7 @@ impl Render for ChromaRoot {
                         .border_1()
                         .border_color(rgb(theme.line))
                         .text_size(px(11.5))
-                        .text_color(rgb(theme.ink_dim).into())
+                        .text_color(rgb(theme.ink_dim))
                         .child(line),
                 );
             }

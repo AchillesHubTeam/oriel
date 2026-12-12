@@ -18,7 +18,7 @@ impl ChromaRoot {
         let Some(auth) = self.pending_auth.clone() else {
             return div().into_any_element();
         };
-        let host_part = format!("{}:{}", auth.host, auth.port);
+        let host_part = auth.host.clone();
         div()
             .absolute()
             .inset_0()

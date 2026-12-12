@@ -5,7 +5,8 @@ use std::sync::Arc;
 
 use gpui::{
     AnyElement, Context, Div, Hsla, InteractiveElement as _, IntoElement, MouseButton,
-    MouseDownEvent, ParentElement as _, Styled as _, Window, WindowControlArea, div, px, rgb,
+    MouseDownEvent, ParentElement as _, StatefulInteractiveElement as _, Styled as _, Window,
+    WindowControlArea, div, px, rgb,
 };
 use oriel_model::{SuggestionKind, TabLayout};
 
@@ -449,7 +450,7 @@ impl ChromaRoot {
             return col.into_any_element();
         }
 
-        let pins = self.session.pins_for_space(Some(&active_space));
+        let pins = self.session.pins_for_space(&active_space);
         let global_pins: Vec<_> = self.session.pins.iter().filter(|p| p.space_id.is_none()).collect();
         let square_pins: Vec<_> = pins.iter().chain(global_pins.iter()).filter(|p| !p.listed).collect();
         let listed_pins: Vec<_> = pins.iter().chain(global_pins.iter()).filter(|p| p.listed).collect();
@@ -476,9 +477,9 @@ impl ChromaRoot {
 
         let tabs = self.session.space_tabs(&active_space);
         let mut tab_list = div()
-            .overflow_y_scroll()
             .id(format!("tabs-{active_space}"))
             .flex_1()
+            .overflow_y_scroll()
             .min_h_0()
             .flex()
             .flex_col()
@@ -510,10 +511,10 @@ impl ChromaRoot {
             .border_1()
             .border_color(rgb(theme.line))
             .text_size(px(15.0))
-            .text_color(rgb(theme.ink).into())
+            .text_color(rgb(theme.ink))
             .cursor_pointer()
             .hover(move |s| s.bg(rgb(theme.hover)))
-            .on_mouse_down(MouseButton::Left, cx.listener(move |this, e, window, cx| {
+            .on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, window, cx| {
                 cx.stop_propagation();
                 if e.modifiers.shift {
                     this.new_tab(Some(home.clone()), false, window, cx);
@@ -593,7 +594,7 @@ impl ChromaRoot {
             .hover(move |s| s.bg(rgb(hover)))
             .on_mouse_down(MouseButton::Left, cx.listener({
                 let tab_id = tab_id.clone();
-                move |this, e, window, cx| {
+                move |this, e: &MouseDownEvent, window, cx| {
                     cx.stop_propagation();
                     if e.modifiers.ctrl && e.click_count == 1 {
                         // Ctrl+click: close (matches Ctrl+W semantics).
@@ -618,7 +619,7 @@ impl ChromaRoot {
                     .flex_1()
                     .overflow_hidden()
                     .text_size(px(12.5))
-                    .text_color(rgb(if tab.asleep { theme.ink_faint } else { theme.ink }).into())
+                    .text_color(rgb(if tab.asleep { theme.ink_faint } else { theme.ink }))
                     .child(title),
             );
         if tab.private {
@@ -857,7 +858,7 @@ impl ChromaRoot {
                         }
                     }))
                     .child(favicon_el(self, &tab.id, 15.0, theme))
-                    .child(div().flex_1().overflow_hidden().text_size(px(12.5)).text_color(rgb(theme.ink).into()).child(tab_title(self, &tab.id)))
+                    .child(div().flex_1().overflow_hidden().text_size(px(12.5)).text_color(rgb(theme.ink)).child(tab_title(self, &tab.id)))
                     .child(
                         div()
                             .id(format!("toptabclose-{tab_id}"))
@@ -1251,7 +1252,7 @@ impl ChromaRoot {
                     .rounded(px(6.0))
                     .cursor_pointer()
                     .hover(move |s| s.bg(rgb(theme.hover)))
-                    .on_mouse_down(MouseButton::Left, cx.listener(move |this, e, window, cx| {
+                    .on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, window, cx| {
                         cx.stop_propagation();
                         if e.modifiers.ctrl || e.click_count == 2 {
                             this.new_tab(Some(url.clone()), false, window, cx);

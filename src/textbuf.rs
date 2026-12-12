@@ -3,7 +3,8 @@
 
 use std::{
     ops::Range,
-    time::{Instant, OnceLock},
+    sync::OnceLock,
+    time::Instant,
 };
 
 use cef_rs_gpui::contracts::truncate_utf8_bytes;
@@ -554,5 +555,22 @@ impl TextBuffer {
         self.scroll_x = 0.0;
         self.scroll_y = 0.0;
         self.touch();
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum CharClass {
+    Space,
+    Word,
+    Punct,
+}
+
+fn classify_word_char(ch: char) -> CharClass {
+    if ch.is_whitespace() {
+        CharClass::Space
+    } else if ch.is_alphanumeric() || ch == '_' {
+        CharClass::Word
+    } else {
+        CharClass::Punct
     }
 }
