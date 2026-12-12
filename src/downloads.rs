@@ -18,10 +18,9 @@ use std::io::{Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
 use cef_rs_gpui::url_request_contracts::{
-    UrlRequestMethod, UrlRequestResponse, UrlRequestSpec, UrlRequestState, UrlRequestTarget,
-    UrlRequestTicket,
+    UrlRequestMethod, UrlRequestResponse, UrlRequestSpec, UrlRequestTarget,
 };
-use cef_rs_gpui::Runtime;
+use cef_rs_gpui::{Runtime, UrlRequestState, UrlRequestTicket};
 use serde::{Deserialize, Serialize};
 
 pub const CHUNK_MAX: u64 = 8 * 1024 * 1024;
@@ -428,7 +427,7 @@ impl DownloadEngine {
     /// One engine step. Called from the driver loop.
     pub fn tick(&mut self, rt: &Runtime, settings: &DlSettings, now: u64) -> Vec<EngineEvent> {
         let mut events = Vec::new();
-        if rt.state() != cef_rs_gpui::RuntimeState::Ready {
+        if rt.state() != cef_rs_gpui::contracts::RuntimeState::Ready {
             return events;
         }
         if self.last_tick_ms == 0 {

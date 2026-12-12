@@ -4,7 +4,8 @@ use std::time::Duration;
 
 use gpui::{
     Animation, AnyElement, Context, InteractiveElement as _, IntoElement, MouseButton,
-    ParentElement as _, Render, Styled as _, Window, div, ease_out_quint, px, rgb,
+    MouseDownEvent, MouseMoveEvent, ParentElement as _, Render, Styled as _, Window, div,
+    ease_out_quint, px, rgb,
 };
 use oriel_model::TabLayout;
 
@@ -38,7 +39,7 @@ impl Render for ChromaRoot {
                 }
                 cx.notify();
             }))
-            .on_mouse_move(cx.listener(|this, event, window, _cx| {
+            .on_mouse_move(cx.listener(|this, event: &MouseMoveEvent, window, _cx| {
                 if this.sidebar_dragging {
                     let w = window.viewport_size().width;
                     let x: f32 = event.position.x.into();
@@ -68,7 +69,7 @@ impl Render for ChromaRoot {
                     .w(px(6.0))
                     .h_full()
                     .cursor_col_resize()
-                    .on_mouse_down(MouseButton::Left, cx.listener(|this, _e, _w, cx| {
+                    .on_mouse_down(MouseButton::Left, cx.listener(|this, _e: &MouseDownEvent, _w, cx| {
                         cx.stop_propagation();
                         this.sidebar_dragging = true;
                         cx.notify();
@@ -212,7 +213,9 @@ impl ChromaRoot {
         if self.prefs.reduce_motion {
             panel
         } else {
-            panel
+            div()
+                .id("overlay-anim")
+                .child(panel)
                 .with_animation(
                     gpui::ElementId::Name(format!("overlay-in-{}", overlay_key(&self.overlay)).into()),
                     Animation::new(Duration::from_millis(150)).with_easing(ease_out_quint()),

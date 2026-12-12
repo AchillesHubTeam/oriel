@@ -9,13 +9,14 @@ use std::{
     ops::Range,
     path::PathBuf,
     rc::Rc,
+    sync::Arc,
     time::Instant,
 };
 
 use gpui::{
     AnyElement, App, ClipboardItem, Context, Div, ElementInputHandler, Entity, EntityInputHandler,
-    FocusHandle, InteractiveElement as _, IntoElement, KeyDownEvent, ParentElement as _, Pixels,
-    Point, ScrollHandle, Styled as _, UTF16Selection, Window, div, px,
+    FocusHandle, Focusable as _, InteractiveElement as _, IntoElement, KeyDownEvent,
+    ParentElement as _, Pixels, Point, ScrollHandle, Styled as _, UTF16Selection, Window, div, px,
 };
 use oriel_model::{
     Bookmarks, History, Look, Pin, Prefs, Session, Space, Suggestion, Tab, TabLayout, new_id,
@@ -221,6 +222,7 @@ pub struct GmMenuMirror {
     pub script_id: String,
 }
 
+#[derive(Clone)]
 pub struct Toast {
     pub title: String,
     pub body: String,
@@ -229,6 +231,7 @@ pub struct Toast {
     pub at: Instant,
 }
 
+#[derive(Clone)]
 pub struct PendingAuth {
     pub id: HostRequestId,
     pub origin: String,
@@ -348,6 +351,7 @@ impl ChromaRoot {
         actions: Rc<RefCell<VecDeque<HostAction>>>,
         gm_inbox: Rc<RefCell<VecDeque<GmInbound>>>,
         wake: Arc<UiWakeSender>,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
         let data_dir = default_data_dir();
@@ -405,7 +409,7 @@ impl ChromaRoot {
 
         let focus = cx.focus_handle();
         let focus2 = focus.clone();
-        cx.on_focus_out(&focus2, cx.window(), |this: &mut Self, _, _, _cx| {
+        cx.on_focus_out(&focus2, window, |this: &mut Self, _, _, _cx| {
             this.active_field = None;
         })
         .detach();
@@ -1790,6 +1794,7 @@ pub fn shortcut_filter() -> cef_rs_gpui::contracts::ShortcutFilter {
         rule(ShortcutKind::BookmarkToggle, 0x44, false, true, false),
         rule(ShortcutKind::Mute, 0x4D, false, true, false),
     ])
+    .expect("valid shortcut rules")
 }
 
 pub fn shortcut_id_code(kind: &ShortcutKind) -> u32 {

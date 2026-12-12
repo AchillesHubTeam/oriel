@@ -6,6 +6,7 @@ use gpui::{
 };
 
 use crate::app::{ChromaRoot, FieldId};
+use crate::fluent::FluentWhen as _;
 use crate::chrome::{favicon_el, icon_btn, label};
 use crate::host::HostAction;
 use crate::icons;

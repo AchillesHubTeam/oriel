@@ -1,7 +1,7 @@
 //! Flat 2D SVG icons for Chroma chrome, embedded at compile time.
 //! Source files live in `assets/icons/` (see scripts/gen_icons.py).
 
-use gpui::{Hsla, IntoElement, Svg, px, svg};
+use gpui::{Hsla, IntoElement, Styled as _, Svg, px, svg};
 
 macro_rules! icon_const {
     ($name:ident, $file:literal) => {

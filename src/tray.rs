@@ -175,9 +175,10 @@ fn run(tx: mpsc::Sender<TrayCommand>, icon_path: Option<&std::path::Path>) -> wi
             Some(instance),
             None,
         );
-        if hwnd.0.is_null() {
-            return Ok(());
-        }
+        let hwnd = match hwnd {
+            Ok(h) if !h.0.is_null() => h,
+            _ => return Ok(()),
+        };
 
         // Keep the command sender alive in window user data.
         let boxed = Box::new(tx);
@@ -185,10 +186,10 @@ fn run(tx: mpsc::Sender<TrayCommand>, icon_path: Option<&std::path::Path>) -> wi
         SetWindowLongPtrW(hwnd, GWLP_USERDATA, raw as isize);
 
         // Icon: bundled chroma.ico if present, else a blank icon.
-        let mut icon = windows::Win32::Graphics::Gdi::HICON(std::ptr::null_mut());
+        let mut icon_handle: Option<windows::Win32::Foundation::HANDLE> = None;
         if let Some(path) = icon_path {
             let p = wide(&path.to_string_lossy());
-            if let Ok(h) = LoadImageW::<HINSTANCE>(
+            if let Ok(h) = LoadImageW(
                 None,
                 windows::core::PCWSTR(p.as_ptr()),
                 IMAGE_ICON,
@@ -196,7 +197,7 @@ fn run(tx: mpsc::Sender<TrayCommand>, icon_path: Option<&std::path::Path>) -> wi
                 0,
                 LR_LOADFROMFILE | LR_DEFAULTSIZE,
             ) {
-                icon = windows::Win32::Graphics::Gdi::HICON(h.0);
+                icon_handle = Some(h);
             }
         }
 
@@ -207,7 +208,9 @@ fn run(tx: mpsc::Sender<TrayCommand>, icon_path: Option<&std::path::Path>) -> wi
         data.uID = TRAY_UID;
         data.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP;
         data.uCallbackMessage = WM_TRAYICON;
-        data.hIcon = icon;
+        if let Some(h) = icon_handle {
+            data.hIcon = std::mem::transmute(h);
+        }
         let tip = wide("Chroma");
         for (i, c) in tip.iter().enumerate().take(127) {
             data.szTip[i] = *c;

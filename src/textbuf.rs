@@ -556,5 +556,3 @@ impl TextBuffer {
         self.touch();
     }
 }
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]

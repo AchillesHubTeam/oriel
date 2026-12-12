@@ -11,9 +11,11 @@ use cef_rs_gpui::CefBrowser;
 use cef_rs_gpui::contracts::ShortcutId;
 use cef_rs_gpui::dispatcher::UiWakeSender;
 use cef_rs_gpui::events::{
-    BeforeUnloadInfo, ConsoleMessageInfo, EvalCompletedCallback, JsMessageCallback, LoadEndInfo,
-    LoadErrorInfo, LoadStartInfo, LoadingStateChange,
+    BeforeUnloadInfo, ConsoleMessageInfo, LoadEndInfo, LoadErrorInfo, LoadStartInfo,
+    LoadingStateChange,
 };
+use cef_rs_gpui::{EvalCompletedCallback, JsMessageCallback};
+use cef_rs_gpui::ports::UiDispatcher as _;
 use cef_rs_gpui::js_bridge::{EvalOutcome, EvalRequestId, JsFrameScope};
 
 use crate::app::ChromaRoot;
@@ -231,7 +233,7 @@ impl ChromaRoot {
                 let shown = if addr == "about:blank" {
                     String::new()
                 } else {
-                    addr.as_str()
+                    addr.clone()
                 };
                 ui.addr.set_from_external(shown);
             }

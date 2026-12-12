@@ -215,6 +215,11 @@ impl Default for Session {
 }
 
 impl Session {
+    /// Tab ids, most-recently-used first.
+    pub fn mru_tab_ids(&self) -> Vec<Id> {
+        self.mru.clone()
+    }
+
     pub fn space(&self, id: &str) -> Option<&Space> {
         self.spaces.iter().find(|s| s.id == id)
     }

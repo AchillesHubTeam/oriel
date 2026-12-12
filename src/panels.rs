@@ -8,6 +8,7 @@ use gpui::{
 use oriel_model::{Look, TabLayout};
 
 use crate::app::{FieldId, HOME_FACTS, Overlay, ChromaRoot};
+use crate::fluent::FluentWhen as _;
 use crate::chrome::{favicon_el, icon_btn, label, letter_tile};
 use crate::downloads::{DlState, fmt_bytes, fmt_speed};
 use crate::host::HostAction;
@@ -181,10 +182,10 @@ impl ChromaRoot {
                 })),
         );
         let mut body = div()
+            .overflow_y_scroll()
             .id("reader-body")
             .flex_1()
             .min_h_0()
-            .overflow_y_scroll()
             .px(px(48.0))
             .py(px(28.0))
             .flex()
@@ -202,7 +203,7 @@ impl ChromaRoot {
                             .max_w_full()
                             .text_size(px(16.0))
                             .line_height(px(26.0))
-                            .text_color(rgb(theme.ink).into())
+                            .text_color(rgb(theme.ink))
                             .child(p.to_string()),
                     );
                 }
@@ -236,7 +237,7 @@ impl ChromaRoot {
                     .py(px(7.0))
                     .rounded(px(8.0))
                     .bg(rgb(theme.accent))
-                    .text_color(rgb(0xFFFFFF).into())
+                    .text_color(rgb(0xFFFFFF))
                     .text_size(px(13.0))
                     .cursor_pointer()
                     .on_mouse_down(MouseButton::Left, cx.listener({
@@ -288,10 +289,10 @@ impl ChromaRoot {
         let today_start = now - (now % day);
         let entries: Vec<_> = self.history.search(&query, 500).into_iter().cloned().collect();
         let mut list = div()
+            .overflow_y_scroll()
             .id("history-list")
             .flex_1()
             .min_h_0()
-            .overflow_y_scroll()
             .px(px(14.0))
             .pb(px(16.0))
             .flex()
@@ -452,10 +453,10 @@ impl ChromaRoot {
         col = col.child(row);
 
         let mut list = div()
+            .overflow_y_scroll()
             .id("bm-list")
             .flex_1()
             .min_h_0()
-            .overflow_y_scroll()
             .px(px(14.0))
             .pb(px(16.0))
             .flex()
@@ -593,10 +594,10 @@ impl ChromaRoot {
             .bg(rgb(theme.ground))
             .child(panel_header(self, "Downloads", theme, cx, actions.into_any_element()));
         let mut list = div()
+            .overflow_y_scroll()
             .id("dl-list")
             .flex_1()
             .min_h_0()
-            .overflow_y_scroll()
             .px(px(14.0))
             .py(px(10.0))
             .flex()
@@ -754,7 +755,7 @@ fn progress_bar(pct: f64, theme: &Theme) -> AnyElement {
         .child(
             div()
                 .h_full()
-                .w(gpui::percentage((pct / 100.0) as f32))
+                .w(gpui::DefiniteLength::Fraction((pct / 100.0) as f32))
                 .rounded(px(3.0))
                 .bg(rgb(theme.accent)),
         )
@@ -821,7 +822,7 @@ impl ChromaRoot {
                             .py(px(7.0))
                             .rounded(px(8.0))
                             .bg(rgb(theme.accent))
-                            .text_color(rgb(0xFFFFFF).into())
+                            .text_color(rgb(0xFFFFFF))
                             .text_size(px(13.0))
                             .cursor_pointer()
                             .on_mouse_down(MouseButton::Left, cx.listener(move |this, _e, _w, cx| {
@@ -846,10 +847,10 @@ impl ChromaRoot {
             );
         let scripts: Vec<_> = self.shared.lock_scripts().scripts.iter().cloned().collect();
         let mut list = div()
+            .overflow_y_scroll()
             .id("script-list")
             .flex_1()
             .min_h_0()
-            .overflow_y_scroll()
             .px(px(14.0))
             .pb(px(16.0))
             .flex()
@@ -1059,7 +1060,7 @@ impl ChromaRoot {
                         .rounded(px(10.0))
                         .bg(rgb(theme.hover))
                         .text_size(px(11.5))
-                        .text_color(rgb(theme.ink).into())
+                        .text_color(rgb(theme.ink))
                         .cursor_pointer()
                         .on_mouse_down(MouseButton::Left, cx.listener({
                             let k = k.clone();
@@ -1451,7 +1452,7 @@ fn studio_btn(
         .rounded(px(7.0))
         .bg(rgb(theme.hover))
         .text_size(px(12.0))
-        .text_color(rgb(theme.ink).into())
+        .text_color(rgb(theme.ink))
         .cursor_pointer()
         .on_mouse_down(MouseButton::Left, cx.listener(move |this, _e, window, cx| {
             cx.stop_propagation();
@@ -1484,10 +1485,10 @@ impl ChromaRoot {
             .bg(rgb(theme.ground))
             .child(panel_header(self, "Settings", theme, cx, div().into_any_element()));
         let mut body = div()
+            .overflow_y_scroll()
             .id("settings-body")
             .flex_1()
             .min_h_0()
-            .overflow_y_scroll()
             .px(px(14.0))
             .py(px(12.0))
             .flex()
@@ -1917,7 +1918,7 @@ pub(crate) fn dialog_btn(
         .py(px(6.0))
         .rounded(px(7.0))
         .bg(rgb(theme.accent))
-        .text_color(rgb(0xFFFFFF).into())
+        .text_color(rgb(0xFFFFFF))
         .text_size(px(12.5))
         .cursor_pointer()
         .on_mouse_down(MouseButton::Left, cx.listener(move |this, _e, window, cx| {

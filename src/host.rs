@@ -30,6 +30,7 @@ use cef_rs_gpui::host_capabilities::{
     FileDialogRequest, FileDialogService, HostRequestId, JsDialogRequest, JsDialogService,
     PermissionRequest, PermissionService, PopupRequest, PopupService,
 };
+use cef_rs_gpui::ports::UiDispatcher as _;
 use cef_rs_gpui::url_request_contracts::UrlRequestSpec;
 use oriel_netstudio::{InterceptReq, NetStore};
 use oriel_userscripts::ScriptStore;
@@ -231,6 +232,7 @@ impl ResourceInterceptor for NetInterceptor {
         if transform.is_none() && !tap {
             return None;
         }
+        let passthrough = transform.is_none();
         let (find, replace) = transform.unwrap_or_default();
         Some(Box::new(StudioFilter {
             url: info.url.clone(),
@@ -239,7 +241,7 @@ impl ResourceInterceptor for NetInterceptor {
             find: find.into_bytes(),
             replace: replace.into_bytes(),
             pending: Vec::new(),
-            passthrough: transform.is_none(),
+            passthrough,
         }))
     }
 

@@ -11,6 +11,7 @@ mod chrome;
 mod dialogs;
 mod driver;
 mod downloads;
+mod fluent;
 mod host;
 mod icons;
 mod panels;
@@ -26,6 +27,8 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use cef_rs_gpui::dispatcher;
+use cef_rs_gpui::ports::UiDispatcher as _;
+use gpui::AppContext as _;
 use gpui::{AsyncApp, Bounds, WindowBounds, WindowOptions, px, size};
 
 use app::ChromaRoot;
@@ -82,7 +85,7 @@ fn main() -> std::process::ExitCode {
                     let _ = wake_close.wake();
                     false
                 });
-                cx.new(|cx| ChromaRoot::new(shared_root, actions_root, gm_root, wake_root, cx))
+                cx.new(|cx| ChromaRoot::new(shared_root, actions_root, gm_root, wake_root, window, cx))
             },
         ) {
             Ok(root) => root,

@@ -4,12 +4,13 @@
 use std::sync::Arc;
 
 use gpui::{
-    AnyElement, Context, Hsla, InteractiveElement as _, IntoElement, MouseButton,
-    ParentElement as _, Styled as _, Window, WindowControlArea, div, px, rgb,
+    AnyElement, Context, Div, Hsla, InteractiveElement as _, IntoElement, MouseButton,
+    MouseDownEvent, ParentElement as _, Styled as _, Window, WindowControlArea, div, px, rgb,
 };
 use oriel_model::{SuggestionKind, TabLayout};
 
 use crate::app::{FieldId, ChromaRoot, Overlay};
+use crate::fluent::FluentWhen as _;
 use crate::icons;
 use crate::theme::Theme;
 
@@ -46,6 +47,13 @@ pub fn icon_btn(
         }))
         .child(icons::icon(data, size, col))
         .into_any_element()
+}
+
+fn pin_letter(pin: &oriel_model::Pin) -> char {
+    pin.title
+        .chars()
+        .find(|c| c.is_alphanumeric())
+        .unwrap_or('?')
 }
 
 pub fn label(text: impl Into<gpui::SharedString>, size: f32, color: Hsla) -> Div {
@@ -146,7 +154,7 @@ impl ChromaRoot {
             .text_color(rgb(theme.ink))
             .on_mouse_down(
                 MouseButton::Left,
-                cx.listener(|this, event, window, _cx| {
+                cx.listener(|this, event: &MouseDownEvent, window, _cx| {
                     if event.click_count == 2 {
                         this.toggle_maximize(window);
                     }
@@ -187,7 +195,7 @@ impl ChromaRoot {
         let hover_bg = if is_close { 0xE81123 } else { theme.hover };
         let hover_fg: Hsla = if is_close { rgb(0xFFFFFF).into() } else { rgb(theme.ink).into() };
         let glyph: AnyElement = if is_close {
-            icons::icon(icons::CLOSE, 15.0, rgb(theme.ink_dim).into())
+            icons::icon(icons::CLOSE, 15.0, rgb(theme.ink_dim).into()).into_any_element()
         } else {
             div().w(px(10.0)).h(px(2.0)).rounded(px(1.0)).bg(rgb(theme.ink_dim)).into_any_element()
         };
@@ -226,7 +234,7 @@ impl ChromaRoot {
             .window_control_area(WindowControlArea::Max)
             .hover(move |s| s.bg(rgb(hover)))
             .on_mouse_down(MouseButton::Left, cx.listener(|this, _e, window, _cx| {
-                cx.stop_propagation();
+                _cx.stop_propagation();
                 this.toggle_maximize(window);
             }))
             .child(
@@ -468,10 +476,10 @@ impl ChromaRoot {
 
         let tabs = self.session.space_tabs(&active_space);
         let mut tab_list = div()
+            .overflow_y_scroll()
             .id(format!("tabs-{active_space}"))
             .flex_1()
             .min_h_0()
-            .overflow_y_scroll()
             .flex()
             .flex_col()
             .gap(px(2.0))
@@ -488,7 +496,7 @@ impl ChromaRoot {
     fn pin_tile(&mut self, pin: &oriel_model::Pin, theme: &Theme, cx: &mut Context<Self>) -> AnyElement {
         let home = pin.home.clone();
         let pid = pin.id.clone();
-        let letter = pin.pin_letter();
+        let letter = pin_letter(pin);
         div()
             .id(format!("pin-{pid}"))
             .flex_shrink_0()
@@ -545,7 +553,7 @@ impl ChromaRoot {
                 cx.stop_propagation();
                 this.open_pin_home(&home, window, cx);
             }))
-            .child(letter_tile(pin.pin_letter(), 18.0, theme.hover, rgb(theme.ink_dim).into()))
+            .child(letter_tile(pin_letter(pin), 18.0, theme.hover, rgb(theme.ink_dim).into()))
             .child(div().flex_1().overflow_hidden().child(label(pin.title.clone(), 12.5, rgb(theme.ink).into())))
             .into_any_element()
     }

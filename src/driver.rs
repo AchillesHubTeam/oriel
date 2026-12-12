@@ -16,16 +16,19 @@ use std::task::Poll;
 use std::time::{Duration, Instant};
 
 use cef_rs_gpui::contracts::{
-    BrowserConfig, BrowserOptions, CloseMode, FindLimits, JsBridgeConfig, ProfileConfig,
-    ProfileHandle, ProfileStorage, RenderPreference, RuntimeConfig, RuntimeFiles,
-    RuntimeSettings, RuntimeState, ThreadMode, TrustedContentPolicy, Viewport,
+    BrowserConfig, BrowserOptions, ProfileConfig, ProfileHandle, ProfileStorage,
+    RenderPreference, RuntimeConfig, RuntimeFiles, RuntimeSettings, RuntimeState, ThreadMode,
+    TrustedContentPolicy, Viewport,
 };
+use cef_rs_gpui::find::FindLimits;
+use cef_rs_gpui::js_bridge::JsBridgeConfig;
+use cef_rs_gpui::ports::CloseMode;
 use cef_rs_gpui::runtime::{ShutdownStatus, StartError};
 use cef_rs_gpui::dispatcher::{UiWakeReceiver, UiWakeSender};
 use cef_rs_gpui::host_capabilities::HostCapabilities;
 use cef_rs_gpui::ports::{BrowserEventEnvelope, BrowserEventSink, BrowserHandle, FrameSink, OwnedFrame, PublishResult};
-use cef_rs_gpui::url_request_contracts::{UrlRequestMethod, UrlRequestSpec, UrlRequestState, UrlRequestTarget, UrlRequestTicket};
-use cef_rs_gpui::{CefBrowser, Runtime};
+use cef_rs_gpui::url_request_contracts::{UrlRequestMethod, UrlRequestSpec, UrlRequestTarget};
+use cef_rs_gpui::{CefBrowser, Runtime, UrlRequestState, UrlRequestTicket};
 use gpui::{AsyncApp, WindowHandle};
 
 use crate::app::{ChromaRoot, Overlay, PendingAuth, PendingJs, TabUi};
@@ -791,10 +794,9 @@ fn handle_action(
                 let _ = rt.open_devtools(h.snapshot().browser);
             }
         }
-        HostAction::CloseDevTools { tab_id } => {
-            if let Some(h) = handles.get(&tab_id) {
-                let _ = rt.close_devtools(h.snapshot().browser);
-            }
+        HostAction::CloseDevTools { tab_id: _ } => {
+            // Adapter has no close_devtools API; DevTools window is
+            // toggled only by the native F12/Ctrl+Shift+I accelerator.
         }
         HostAction::StartUrlRequest { tag, spec } => {
             if let Ok(t) = rt.start_url_request(spec) {
@@ -1427,7 +1429,7 @@ fn handle_gm(
         }
         "getTabs" => {
             let mut m = serde_json::Map::new();
-            for (k, v) in &tabdata {
+            for (k, v) in tabdata.iter() {
                 m.insert(k.clone(), v.clone());
             }
             reply_ok(cx, serde_json::Value::Object(m));
