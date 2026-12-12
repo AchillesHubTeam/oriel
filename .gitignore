@@ -1,21 +1,4 @@
-# sorgente Mac di riferimento (sta nel suo repo ufficiale)
-ref/
-# dipendenze e build (escluse da iCloud con xattr com.apple.fileprovider.ignore#P)
-node_modules
-dist/
-out/
-
-
-# catture con dati personali
-riferimenti-privati/
-.DS_Store
-*.log
-
-# worktrees of parallel agents
-.claude/
-
-# Python caches of the tests
-__pycache__/
-
-# uBlock Origin lists fetched for the bundled snapshot (scripts/build.mjs)
-build/blocker/
+/target
+/release-staging
+/release-assets
+/adapter

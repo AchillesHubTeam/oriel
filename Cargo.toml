@@ -1,0 +1,67 @@
+[workspace]
+resolver = "2"
+members = [
+    ".",
+    "crates/oriel-model",
+    "crates/oriel-userscripts",
+    "crates/oriel-netstudio",
+]
+default-members = [".", "crates/oriel-model", "crates/oriel-userscripts", "crates/oriel-netstudio"]
+
+[workspace.package]
+edition = "2024"
+license = "MIT"
+version = "0.2.0"
+
+[package]
+name = "chroma"
+version = "0.2.0"
+edition.workspace = true
+license.workspace = true
+description = "Chroma: a Chromium browser for Windows. GPUI chrome over Chromium (CEF), with built-in userscript management and network tools."
+
+[[bin]]
+name = "chroma"
+path = "src/main.rs"
+
+[dependencies]
+oriel-model = { path = "crates/oriel-model" }
+oriel-userscripts = { path = "crates/oriel-userscripts" }
+oriel-netstudio = { path = "crates/oriel-netstudio" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+gpui = { version = "=0.3.12", package = "gpui-pre", default-features = false, features = ["windows-manifest"] }
+gpui_platform = { version = "=0.3.12", package = "gpui-pre-platform" }
+cef-rs-gpui = { git = "https://github.com/GrenAnHao/cef-rs-gpui", rev = "7e34f3681c9e032923ddf9c084ca7009af8c6f58", package = "cef-rs-gpui" }
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "ico", "gif"] }
+smallvec = "1"
+raw-window-handle = "0.6"
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.61", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_Security_Cryptography",
+    "Win32_System_Com",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
+
+# The GPUI-to-CEF adapter (cef-rs-gpui) presents Chromium's offscreen
+# D3D11 shared textures through GPUI's DirectX renderer. Stock gpui-pre
+# 0.3.12 cannot bind an external shader resource view, so the adapter
+# ships patched copies of gpui-pre and gpui-pre-windows (Apache-2.0,
+# (c) the Zed authors; see vendor/gpui-pre/LICENSE-APACHE and CREDITS.md).
+[patch.crates-io]
+# cef-rs-runtime pins serde =1.0.229 exactly, and that release was
+# yanked from crates.io after publication. A yanked release stays
+# usable only when already locked, so patch to the last good one.
+serde = { path = "vendor/serde" }
+gpui-pre = { path = "vendor/gpui-pre" }
+gpui-pre-windows = { path = "vendor/gpui-pre-windows" }

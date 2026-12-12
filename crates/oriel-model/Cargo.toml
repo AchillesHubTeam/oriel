@@ -1,0 +1,10 @@
+[package]
+name = "oriel-model"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Chroma/Rust pure model: tabs, spaces, pins, history, bookmarks, prefs, address/suggestion logic. No UI or CEF dependencies."
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

@@ -1,0 +1,200 @@
+name: Build Chroma
+
+on:
+  push:
+    branches: [rust-rewrite, main]
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Publish a GitHub Release with installer + portable zip"
+        type: boolean
+        default: false
+      version:
+        description: "Release version override (default: Cargo.toml)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+env:
+  CEF_VERSION: 156.0.31
+  CEF_RS_REV: 7b6bf84e76e919790bd61df077e29dc4132eb5e2
+  ADAPTER_REV: 7e34f3681c9e032923ddf9c084ca7009af8c6f58
+  TARGET_TRIPLE: x86_64-pc-windows-msvc
+
+jobs:
+  build:
+    name: Windows x64 (build, installer, release)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      CARGO_TARGET_DIR: C:\t
+      CARGO_INCREMENTAL: 0
+      CL: /utf-8
+      CEF_PATH: C:\cef\156.0.31_windows_x86_64
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: ver
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ver = ''
+          if ('${{ github.ref }}' -like 'refs/tags/v*') {
+            $ver = '${{ github.ref_name }}'.TrimStart('v')
+          } elseif ('${{ inputs.version }}') {
+            $ver = '${{ inputs.version }}'.TrimStart('v')
+          } else {
+            $m = Select-String -Path Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"' | Select-Object -First 1
+            $ver = $m.Matches[0].Groups[1].Value
+          }
+          if (-not $ver) { throw "Could not resolve version" }
+          "version=$ver" >> $env:GITHUB_OUTPUT
+          "tag=v$ver" >> $env:GITHUB_OUTPUT
+          Write-Host "Version: $ver"
+
+      - uses: actions/checkout@v4
+        with:
+          repository: GrenAnHao/cef-rs-gpui
+          ref: ${{ env.ADAPTER_REV }}
+          path: adapter
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-directories: |
+            C:\t
+
+      - name: Cache exported CEF SDK
+        id: cache-cef
+        uses: actions/cache@v4
+        with:
+          path: C:\cef\156.0.31_windows_x86_64
+          key: cef-${{ env.CEF_VERSION }}-${{ env.CEF_RS_REV }}-win64
+
+      - name: Export CEF SDK if cache missed
+        if: steps.cache-cef.outputs.cache-hit != 'true'
+        run: |
+          [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+          cargo install --locked --git https://github.com/tauri-apps/cef-rs --rev $env:CEF_RS_REV export-cef-dir
+          New-Item -ItemType Directory -Force -Path C:\cef | Out-Null
+          export-cef-dir --force C:\cef\156.0.31_windows_x86_64
+
+      - name: Pure-crate tests
+        run: |
+          $ErrorActionPreference = 'Stop'
+          cargo test -p oriel-model -p oriel-userscripts -p oriel-netstudio
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Build Chroma and CEF helper (release)
+        run: |
+          $ErrorActionPreference = 'Stop'
+          [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+          . .\adapter\scripts\common.ps1
+          $ninja = Resolve-Ninja
+          $env:PATH = (Split-Path -Parent $ninja) + ';' + $env:PATH
+          Import-MsvcEnvironment
+          Set-Utf8CompilerFlag
+          cargo build --release --target $env:TARGET_TRIPLE -p chroma
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo build --release --target $env:TARGET_TRIPLE -p cef-rs-helper --manifest-path adapter\Cargo.toml
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Stage app bundle
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ver = '${{ steps.ver.outputs.version }}'
+          $binDir = Join-Path $env:CARGO_TARGET_DIR "$($env:TARGET_TRIPLE)\release"
+          $stage = Join-Path (Get-Location) "release-staging\app"
+          $outDist = Join-Path (Get-Location) "release-assets"
+          New-Item -ItemType Directory -Force -Path $stage, $outDist | Out-Null
+
+          Copy-Item (Join-Path $binDir "chroma.exe") $stage -Force
+          $helperExe = Join-Path $binDir "cef-rs-helper.exe"
+          if (-not (Test-Path $helperExe)) {
+            # Helper may land in the adapter workspace target dir.
+            $helperExe = Get-ChildItem -Path $env:CARGO_TARGET_DIR -Recurse -Filter cef-rs-helper.exe |
+              Where-Object { $_.FullName -like "*$($env:TARGET_TRIPLE)*release*" } |
+              Select-Object -First 1 -ExpandProperty FullName
+          }
+          if (-not $helperExe -or -not (Test-Path $helperExe)) { throw "cef-rs-helper.exe not found" }
+          Copy-Item $helperExe $stage -Force
+          Copy-Item "assets\chroma.ico" $stage -Force
+
+          $cef = $env:CEF_PATH
+          $rootFiles = Get-ChildItem -LiteralPath $cef -File | Where-Object {
+            ($_.Extension -in @(".dll", ".pak", ".dat", ".bin", ".json") -or $_.Name -match "LICENSE|CREDITS")
+          }
+          foreach ($f in $rootFiles) { Copy-Item $f.FullName $stage -Force }
+          $localeRoot = Join-Path $cef "locales"
+          if (Test-Path $localeRoot) {
+            Get-ChildItem -LiteralPath $localeRoot -Recurse -File | ForEach-Object {
+              $rel = $_.FullName.Substring($localeRoot.Length).TrimStart("\", "/")
+              $dest = Join-Path $stage "locales\$rel"
+              New-Item -ItemType Directory -Force -Path (Split-Path $dest) | Out-Null
+              Copy-Item $_.FullName $dest -Force
+            }
+          }
+          foreach ($req in @("chroma.exe", "cef-rs-helper.exe", "libcef.dll", "icudtl.dat")) {
+            if (-not (Test-Path (Join-Path $stage $req))) { throw "Missing staged file: $req" }
+          }
+          $size = (Get-ChildItem $stage -Recurse -File | Measure-Object Length -Sum).Sum
+          Write-Host "Staged bundle: $([math]::Round($size/1MB,1)) MB"
+
+          $zipPath = Join-Path $outDist "chroma-$ver-portable.zip"
+          Compress-Archive -Path "$stage\*" -DestinationPath $zipPath -Force
+          $zipSha = (Get-FileHash -Path $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content -Path "$zipPath.sha256" -Value "$zipSha  chroma-$ver-portable.zip" -NoNewline
+
+      - name: Build installer (NSIS)
+        run: |
+          $ErrorActionPreference = 'Stop'
+          choco install nsis -y --no-progress | Out-Null
+          $ver = '${{ steps.ver.outputs.version }}'
+          $stage = (Join-Path (Get-Location) "release-staging\app")
+          makensis "/DSTAGE=$stage" "/DVERSION=$ver" installer\chroma.nsi
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $setup = Join-Path (Get-Location) "release-assets\chroma-setup-$ver.exe"
+          if (-not (Test-Path $setup)) { throw "Installer not produced: $setup" }
+          $setupSha = (Get-FileHash -Path $setup -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content -Path "$setup.sha256" -Value "$setupSha  chroma-setup-$ver.exe" -NoNewline
+          $lines = @(
+            "$setupSha  chroma-setup-$ver.exe"
+          )
+          if (Test-Path "release-assets\chroma-$ver-portable.zip") {
+            $zipSha = (Get-FileHash -Path "release-assets\chroma-$ver-portable.zip" -Algorithm SHA256).Hash.ToLowerInvariant()
+            $lines += "$zipSha  chroma-$ver-portable.zip"
+          }
+          Set-Content -Path "release-assets\SHA256SUMS.txt" -Value ($lines -join "`n")
+
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: chroma-windows-x64-${{ steps.ver.outputs.version }}
+          path: |
+            release-assets/*
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.release)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: Chroma ${{ steps.ver.outputs.version }}
+          generate_release_notes: true
+          files: |
+            release-assets/chroma-setup-*.exe
+            release-assets/chroma-setup-*.exe.sha256
+            release-assets/chroma-*-portable.zip
+            release-assets/chroma-*-portable.zip.sha256
+            release-assets/SHA256SUMS.txt
