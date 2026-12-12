@@ -130,13 +130,13 @@ impl Entry {
         let path = url.split(['?', '#']).next().unwrap_or("");
         if self.is_main_frame {
             "Document"
-        } else if mime.starts_with("image/") || path.ends_with([".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".ico"].as_slice()) {
+        } else if mime.starts_with("image/") || [".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".ico"].iter().any(|ext| path.ends_with(ext)) {
             "Image"
-        } else if mime.contains("javascript") || path.ends_with([".js", ".mjs"].as_slice()) {
+        } else if mime.contains("javascript") || [".js", ".mjs"].iter().any(|ext| path.ends_with(ext)) {
             "Script"
         } else if mime.contains("css") || path.ends_with(".css") {
             "Stylesheet"
-        } else if mime.contains("font") || path.ends_with([".woff", ".woff2", ".ttf", ".otf"].as_slice()) {
+        } else if mime.contains("font") || [".woff", ".woff2", ".ttf", ".otf"].iter().any(|ext| path.ends_with(ext)) {
             "Font"
         } else if mime.contains("json") || path.ends_with(".json") {
             "XHR/Fetch"
@@ -734,7 +734,7 @@ impl NetStore {
                         "headers": [],
                         "queryString": [],
                         "postData": if e.post_body.is_some() {
-                            {"mimeType": "application/octet-stream", "text": e.post_text()}
+                            serde_json::json!({"mimeType": "application/octet-stream", "text": e.post_text()})
                         } else { serde_json::Value::Null },
                         "headersSize": -1,
                         "bodySize": e.post_body.as_ref().map(|b| b.len() as i64).unwrap_or(0),
@@ -800,16 +800,17 @@ fn find_entry_mut_opt<'a>(g: &'a mut Inner, id: u64) -> Option<&'a mut Entry> {
 }
 
 fn find_pending<'a>(g: &'a mut Inner, url: &str, method: &str) -> Option<&'a mut Entry> {
-    for e in g.entries.iter_mut() {
-        let pending = e.state == EntryState::Pending
-            || (e.status.is_none() && e.state == EntryState::Complete);
-        if pending && e.url == url && e.method.eq_ignore_ascii_case(method) {
-            return Some(e);
-        }
-    }
-    g.entries
-        .iter_mut()
-        .find(|e| e.url == url && e.method.eq_ignore_ascii_case(method))
+    let matches = |e: &Entry| e.url == url && e.method.eq_ignore_ascii_case(method);
+    let idx = g
+        .entries
+        .iter()
+        .position(|e| {
+            (e.state == EntryState::Pending
+                || (e.status.is_none() && e.state == EntryState::Complete))
+                && matches(e)
+        })
+        .or_else(|| g.entries.iter().position(|e| matches(e)));
+    idx.and_then(|i| g.entries.get_mut(i))
 }
 
 pub fn is_text_mime(mime: &str) -> bool {
