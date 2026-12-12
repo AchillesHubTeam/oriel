@@ -327,6 +327,10 @@ pub fn connect_allowed(connects: &[String], target_url: &str, page_url: &str) ->
 
 // ------------------------------------------------------------------- store
 
+fn default_true() -> bool {
+    true
+}
+
 pub const MAX_SCRIPTS: usize = 500;
 pub const MAX_STORAGE_KEYS: usize = 2000;
 pub const MAX_STORAGE_VALUE_BYTES: usize = 512 * 1024;

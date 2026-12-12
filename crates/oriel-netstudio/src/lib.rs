@@ -130,13 +130,13 @@ impl Entry {
         let path = url.split(['?', '#']).next().unwrap_or("");
         if self.is_main_frame {
             "Document"
-        } else if mime.starts_with("image/") || path.ends_with([".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".ico"]) {
+        } else if mime.starts_with("image/") || path.ends_with([".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".ico"].as_slice()) {
             "Image"
-        } else if mime.contains("javascript") || path.ends_with([".js", ".mjs"]) {
+        } else if mime.contains("javascript") || path.ends_with([".js", ".mjs"].as_slice()) {
             "Script"
         } else if mime.contains("css") || path.ends_with(".css") {
             "Stylesheet"
-        } else if mime.contains("font") || path.ends_with([".woff", ".woff2", ".ttf", ".otf"]) {
+        } else if mime.contains("font") || path.ends_with([".woff", ".woff2", ".ttf", ".otf"].as_slice()) {
             "Font"
         } else if mime.contains("json") || path.ends_with(".json") {
             "XHR/Fetch"
@@ -481,8 +481,6 @@ impl NetStore {
                 g.entries.pop_front();
             }
             g.entries.push_back(e);
-            // Silence the unused-mut warning path for future fields.
-            let _ = &mut e;
             Some(id)
         } else {
             None
@@ -802,15 +800,16 @@ fn find_entry_mut_opt<'a>(g: &'a mut Inner, id: u64) -> Option<&'a mut Entry> {
 }
 
 fn find_pending<'a>(g: &'a mut Inner, url: &str, method: &str) -> Option<&'a mut Entry> {
+    for e in g.entries.iter_mut() {
+        let pending = e.state == EntryState::Pending
+            || (e.status.is_none() && e.state == EntryState::Complete);
+        if pending && e.url == url && e.method.eq_ignore_ascii_case(method) {
+            return Some(e);
+        }
+    }
     g.entries
         .iter_mut()
-        .filter(|e| e.state == EntryState::Pending || (e.status.is_none() && e.state == EntryState::Complete))
         .find(|e| e.url == url && e.method.eq_ignore_ascii_case(method))
-        .or_else(|| {
-            g.entries
-                .iter_mut()
-                .find(|e| e.url == url && e.method.eq_ignore_ascii_case(method))
-        })
 }
 
 pub fn is_text_mime(mime: &str) -> bool {
