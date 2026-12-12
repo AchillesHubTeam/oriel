@@ -1035,6 +1035,6 @@ mod tests {
         };
         let c = curl_command(&spec);
         assert!(c.contains("--data-binary 'a'\\''b'"), "{c}");
-        assert!(c.contains("https://a.com/b c") == false);
+        assert!(c.contains("'https://a.com/b c'"), "{c}");
     }
 }
