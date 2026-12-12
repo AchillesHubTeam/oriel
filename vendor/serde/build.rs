@@ -23,7 +23,12 @@ fn main() {
 
     let out_dir = PathBuf::from(env::var_os("OUT_DIR").unwrap());
     let patch_version = env::var("CARGO_PKG_VERSION_PATCH").unwrap();
-    let module = PRIVATE.replace("$$", &patch_version);
+    // This vendored copy is relabelled 1.0.229 (the real 1.0.229 was
+    // yanked) but is built against the published serde_core 1.0.228,
+    // whose private module is __private228. Emit 228 to match it (and
+    // serde_derive 1.0.228, which references serde::__private228).
+    let _ = &patch_version;
+    let module = PRIVATE.replace("$$", "228");
     fs::write(out_dir.join("private.rs"), module).unwrap();
 
     let minor = match rustc_minor_version() {
