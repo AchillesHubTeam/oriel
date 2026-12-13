@@ -109,6 +109,10 @@ jobs:
           Set-Utf8CompilerFlag
           cargo build --release --target $env:TARGET_TRIPLE -p chroma
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # Helper must be a GUI-subsystem binary: CEF spawns it directly,
+          # and a console-subsystem helper pops a black console window
+          # per subprocess when the host has no console.
+          $env:RUSTFLAGS = "-C link-arg=/SUBSYSTEM:WINDOWS"
           cargo build --release --target $env:TARGET_TRIPLE -p cef-rs-helper --manifest-path adapter\Cargo.toml
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
