@@ -67,6 +67,18 @@ jobs:
           ref: ${{ env.ADAPTER_REV }}
           path: adapter
 
+      # Helper must be a GUI-subsystem binary: CEF spawns it directly, and
+      # a console-subsystem helper pops a black console window per
+      # subprocess when the host has no console.
+      - name: Mark CEF helper as GUI subsystem
+        shell: pwsh
+        run: |
+          $main = "adapter\crates\cef-rs-helper\src\main.rs"
+          $body = Get-Content $main -Raw
+          if ($body -notmatch 'windows_subsystem') {
+            Set-Content $main "#![windows_subsystem = `"windows`"]`r`n$body" -NoNewline -Encoding utf8
+          }
+
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-pc-windows-msvc
@@ -109,10 +121,6 @@ jobs:
           Set-Utf8CompilerFlag
           cargo build --release --target $env:TARGET_TRIPLE -p chroma
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          # Helper must be a GUI-subsystem binary: CEF spawns it directly,
-          # and a console-subsystem helper pops a black console window
-          # per subprocess when the host has no console.
-          $env:RUSTFLAGS = "-C link-arg=/SUBSYSTEM:WINDOWS"
           cargo build --release --target $env:TARGET_TRIPLE -p cef-rs-helper --manifest-path adapter\Cargo.toml
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
