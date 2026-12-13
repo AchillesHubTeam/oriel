@@ -11,11 +11,11 @@ default-members = [".", "crates/oriel-model", "crates/oriel-userscripts", "crate
 [workspace.package]
 edition = "2024"
 license = "MIT"
-version = "0.2.0"
+version = "0.2.1"
 
 [package]
 name = "chroma"
-version = "0.2.0"
+version = "0.2.1"
 edition.workspace = true
 license.workspace = true
 description = "Chroma: a Chromium browser for Windows. GPUI chrome over Chromium (CEF), with built-in userscript management and network tools."

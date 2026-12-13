@@ -130,23 +130,14 @@ jobs:
               Select-Object -First 1 -ExpandProperty FullName
           }
           if (-not $helperExe -or -not (Test-Path $helperExe)) { throw "cef-rs-helper.exe not found" }
-          Copy-Item $helperExe $stage -Force
+          $hostExe = Join-Path $binDir "chroma.exe"
+          if (-not (Test-Path $hostExe)) { throw "chroma.exe not found" }
+          # Adapter packager: copies host + helper + CEF runtime files and
+          # writes component-runtime.json (SHA-256 manifest validated at
+          # every startup; without it the runtime refuses to start).
+          & "adapter\scripts\package-component.ps1" -HostExecutable $hostExe -HelperExecutable $helperExe -CefPath $env:CEF_PATH -OutputDirectory $stage -HostBuildVersion $ver
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Copy-Item "assets\chroma.ico" $stage -Force
-
-          $cef = $env:CEF_PATH
-          $rootFiles = Get-ChildItem -LiteralPath $cef -File | Where-Object {
-            ($_.Extension -in @(".dll", ".pak", ".dat", ".bin", ".json") -or $_.Name -match "LICENSE|CREDITS")
-          }
-          foreach ($f in $rootFiles) { Copy-Item $f.FullName $stage -Force }
-          $localeRoot = Join-Path $cef "locales"
-          if (Test-Path $localeRoot) {
-            Get-ChildItem -LiteralPath $localeRoot -Recurse -File | ForEach-Object {
-              $rel = $_.FullName.Substring($localeRoot.Length).TrimStart("\", "/")
-              $dest = Join-Path $stage "locales\$rel"
-              New-Item -ItemType Directory -Force -Path (Split-Path $dest) | Out-Null
-              Copy-Item $_.FullName $dest -Force
-            }
-          }
           foreach ($req in @("chroma.exe", "cef-rs-helper.exe", "libcef.dll", "icudtl.dat")) {
             if (-not (Test-Path (Join-Path $stage $req))) { throw "Missing staged file: $req" }
           }

@@ -137,8 +137,10 @@ pub async fn drive(
         .ok()
         .and_then(|p| p.parent().map(PathBuf::from))
         .unwrap_or_else(|| data_dir.clone());
-    let _ = std::fs::create_dir_all(data_dir.join("cef-cache"));
-    let _ = std::fs::create_dir_all(data_dir.join("profile"));
+    // Adapter rule: the default persistent profile directory must be
+    // exactly the runtime root cache path.
+    let cef_root = data_dir.join("cef-cache");
+    let _ = std::fs::create_dir_all(&cef_root);
     let _ = std::fs::create_dir_all(data_dir.join("updates"));
 
     // Download engine: restore persisted tasks.
@@ -164,10 +166,10 @@ pub async fn drive(
                 directory: exe_dir.clone(),
                 helper_executable: exe_dir.join("cef-rs-helper.exe"),
             },
-            root_cache_path: data_dir.join("cef-cache"),
+            root_cache_path: cef_root.clone(),
             thread_mode: ThreadMode::Threaded,
             default_profile: ProfileStorage::Persistent {
-                directory: data_dir.join("profile"),
+                directory: cef_root,
             },
             content_policy: policy,
             settings,

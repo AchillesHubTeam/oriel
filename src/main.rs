@@ -4,6 +4,8 @@
 //! on its own threads; `driver` bridges capability requests, userscript
 //! calls and downloads between the two.
 
+#![windows_subsystem = "windows"]
+
 mod app;
 mod assets;
 mod callbacks;
