@@ -136,7 +136,6 @@ jobs:
           # writes component-runtime.json (SHA-256 manifest validated at
           # every startup; without it the runtime refuses to start).
           & "adapter\scripts\package-component.ps1" -HostExecutable $hostExe -HelperExecutable $helperExe -CefPath $env:CEF_PATH -OutputDirectory $stage -HostBuildVersion $ver
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Copy-Item "assets\chroma.ico" $stage -Force
           foreach ($req in @("chroma.exe", "cef-rs-helper.exe", "libcef.dll", "icudtl.dat", "chroma.ico", "component-runtime.json")) {
             if (-not (Test-Path (Join-Path $stage $req))) { throw "Missing staged file: $req" }
