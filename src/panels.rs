@@ -56,7 +56,6 @@ fn setting_row(
     id: &str,
     name: &str,
     theme: &Theme,
-    cx: &mut Context<ChromaRoot>,
     control: AnyElement,
 ) -> AnyElement {
     let _ = root;
@@ -84,8 +83,8 @@ fn bool_row(
     cx: &mut Context<ChromaRoot>,
     on_click: impl Fn(&mut ChromaRoot, &mut Window, &mut Context<ChromaRoot>) + 'static,
 ) -> AnyElement {
-    let ctl = toggle(&format!("tog-{id}"), value, theme, cx, on_click);
-    setting_row(root, id, name, theme, cx, ctl)
+    let ctl = toggle(&format!("tog-{id}"), value, theme, on_click);
+    setting_row(root, id, name, theme, ctl)
 }
 
 fn stepper(
@@ -887,7 +886,8 @@ impl ChromaRoot {
                         move |this, _e, _w, cx| {
                             cx.stop_propagation();
                             this.script_sel = Some(sid.clone());
-                            if let Some(sc) = this.shared.lock_scripts().get(&sid).cloned() {
+                            let sc = this.shared.lock_scripts().get(&sid).cloned();
+                            if let Some(sc) = sc {
                                 this.set_field_text(&FieldId::ScriptEditor, &sc.source, false);
                             }
                             cx.notify();
@@ -1524,7 +1524,7 @@ impl ChromaRoot {
                         .child(name.to_string()),
                 );
             }
-            s = s.child(setting_row(self, "look", "Theme", theme, cx, look_row.into_any_element()));
+            s = s.child(setting_row(self, "look", "Theme", theme, look_row.into_any_element()));
             // Accent swatches
             let accents: [(u32, &str); 6] = [
                 (0, "Default"),
@@ -1556,7 +1556,7 @@ impl ChromaRoot {
                         })),
                 );
             }
-            s = s.child(setting_row(self, "accent", "Accent colour", theme, cx, sw.into_any_element()));
+            s = s.child(setting_row(self, "accent", "Accent colour", theme, sw.into_any_element()));
             s = s.child(bool_row(self, "motion", "Reduce motion", self.prefs.reduce_motion, theme, cx, |this, _w, cx| {
                 this.prefs.reduce_motion = !this.prefs.reduce_motion;
                 this.save_prefs();
@@ -1591,13 +1591,12 @@ impl ChromaRoot {
                         .child(name.to_string()),
                 );
             }
-            s = s.child(setting_row(self, "layout", "Tab layout", theme, cx, layout_row.into_any_element()));
+            s = s.child(setting_row(self, "layout", "Tab layout", theme, layout_row.into_any_element()));
             s = s.child(setting_row(
                 self,
                 "sidewidth",
                 "Sidebar width",
                 theme,
-                cx,
                 stepper(
                     "sidewidth",
                     format!("{}", self.prefs.sidebar_width as i32),
@@ -1690,7 +1689,7 @@ impl ChromaRoot {
                         .child(name.to_string()),
                 );
             }
-            s = s.child(setting_row(self, "engine", "Search engine", theme, cx, engines.into_any_element()));
+            s = s.child(setting_row(self, "engine", "Search engine", theme, engines.into_any_element()));
             body = body.child(section("Privacy", theme, s.into_any_element()));
         }
 
@@ -1702,7 +1701,7 @@ impl ChromaRoot {
                 this.save_prefs();
                 cx.notify();
             }));
-            s = s.child(setting_row(self, "dlconc", "Simultaneous downloads", theme, cx, stepper("dlconc", format!("{}", self.prefs.dl_max_concurrent), theme, cx, |this, _w, cx| {
+            s = s.child(setting_row(self, "dlconc", "Simultaneous downloads", theme, stepper("dlconc", format!("{}", self.prefs.dl_max_concurrent), theme, cx, |this, _w, cx| {
                 this.prefs.dl_max_concurrent = this.prefs.dl_max_concurrent.saturating_sub(1).max(1);
                 this.save_prefs();
                 cx.notify();
@@ -1711,7 +1710,7 @@ impl ChromaRoot {
                 this.save_prefs();
                 cx.notify();
             })));
-            s = s.child(setting_row(self, "dlconn", "Connections per download", theme, cx, stepper("dlconn", format!("{}", self.prefs.dl_connections), theme, cx, |this, _w, cx| {
+            s = s.child(setting_row(self, "dlconn", "Connections per download", theme, stepper("dlconn", format!("{}", self.prefs.dl_connections), theme, cx, |this, _w, cx| {
                 this.prefs.dl_connections = this.prefs.dl_connections.saturating_sub(1).max(1);
                 this.save_prefs();
                 cx.notify();
@@ -1720,7 +1719,7 @@ impl ChromaRoot {
                 this.save_prefs();
                 cx.notify();
             })));
-            s = s.child(setting_row(self, "dlseg", "Segment size (MiB)", theme, cx, stepper("dlseg", format!("{}", self.prefs.dl_segment_mb), theme, cx, |this, _w, cx| {
+            s = s.child(setting_row(self, "dlseg", "Segment size (MiB)", theme, stepper("dlseg", format!("{}", self.prefs.dl_segment_mb), theme, cx, |this, _w, cx| {
                 this.prefs.dl_segment_mb = this.prefs.dl_segment_mb.saturating_sub(1).max(1);
                 this.save_prefs();
                 cx.notify();
@@ -1729,7 +1728,7 @@ impl ChromaRoot {
                 this.save_prefs();
                 cx.notify();
             })));
-            s = s.child(setting_row(self, "dlretry", "Retries per chunk", theme, cx, stepper("dlretry", format!("{}", self.prefs.dl_max_retries), theme, cx, |this, _w, cx| {
+            s = s.child(setting_row(self, "dlretry", "Retries per chunk", theme, stepper("dlretry", format!("{}", self.prefs.dl_max_retries), theme, cx, |this, _w, cx| {
                 this.prefs.dl_max_retries = this.prefs.dl_max_retries.saturating_sub(1);
                 this.save_prefs();
                 cx.notify();
@@ -1739,7 +1738,7 @@ impl ChromaRoot {
                 cx.notify();
             })));
             let cur = self.prefs.dl_speed_limit_kbps;
-            s = s.child(setting_row(self, "dlspeed", "Speed limit (KiB/s, 0 = none)", theme, cx, stepper("dlspeed", format!("{cur}"), theme, cx, move |this, _w, cx| {
+            s = s.child(setting_row(self, "dlspeed", "Speed limit (KiB/s, 0 = none)", theme, stepper("dlspeed", format!("{cur}"), theme, cx, move |this, _w, cx| {
                 this.prefs.dl_speed_limit_kbps = match cur {
                     0 => 0,
                     v if v <= 512 => 0,
@@ -1766,7 +1765,7 @@ impl ChromaRoot {
                     this.toast("Downloads folder set", "");
                     cx.notify();
                 }));
-            s = s.child(setting_row(self, "dldir", "Downloads folder", theme, cx, dir_row.into_any_element()));
+            s = s.child(setting_row(self, "dldir", "Downloads folder", theme, dir_row.into_any_element()));
             body = body.child(section("Downloads", theme, s.into_any_element()));
         }
 
@@ -1809,11 +1808,11 @@ impl ChromaRoot {
                 this.save_prefs();
                 cx.notify();
             }));
-            s = s.child(setting_row(self, "updatecheck", "Check for updates", theme, cx, icon_btn("update-check", icons::RELOAD, 15.0, rgb(theme.ink).into(), true, theme, cx, |this, _w, cx| {
+            s = s.child(setting_row(self, "updatecheck", "Check for updates", theme, icon_btn("update-check", icons::RELOAD, 15.0, rgb(theme.ink).into(), true, theme, cx, |this, _w, cx| {
                 this.enqueue(HostAction::CheckUpdates { manual: true });
                 cx.notify();
             })));
-            s = s.child(setting_row(self, "sleep", "Sleep idle tabs (minutes, 0 = never)", theme, cx, stepper("sleep", format!("{}", self.prefs.sleep_minutes), theme, cx, |this, _w, cx| {
+            s = s.child(setting_row(self, "sleep", "Sleep idle tabs (minutes, 0 = never)", theme, stepper("sleep", format!("{}", self.prefs.sleep_minutes), theme, cx, |this, _w, cx| {
                 this.prefs.sleep_minutes = this.prefs.sleep_minutes.saturating_sub(5);
                 this.save_prefs();
                 cx.notify();
@@ -1823,7 +1822,7 @@ impl ChromaRoot {
                 cx.notify();
             })));
             let zoom_pct = (self.prefs.default_zoom * 100.0) as i32;
-            s = s.child(setting_row(self, "zoom", "Default zoom (%)", theme, cx, stepper("zoom", format!("{zoom_pct}"), theme, cx, |this, _w, cx| {
+            s = s.child(setting_row(self, "zoom", "Default zoom (%)", theme, stepper("zoom", format!("{zoom_pct}"), theme, cx, |this, _w, cx| {
                 this.prefs.default_zoom = (this.prefs.default_zoom - 0.1).max(0.25);
                 this.save_prefs();
                 cx.notify();
