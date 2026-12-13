@@ -168,7 +168,9 @@ jobs:
           if (-not $makensisExe) { throw 'makensis not found after NSIS install' }
           $ver = '${{ steps.ver.outputs.version }}'
           $stage = (Join-Path (Get-Location) "release-staging\app")
-          & $makensisExe "/DSTAGE=$stage" "/DVERSION=$ver" installer\chroma.nsi
+          $setupAbs = Join-Path (Get-Location) "release-assets\chroma-setup-$ver.exe"
+          New-Item -ItemType Directory -Force -Path (Split-Path $setupAbs) | Out-Null
+          & $makensisExe "/DSTAGE=$stage" "/DVERSION=$ver" "/DOUTFILE=$setupAbs" installer\chroma.nsi
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $setup = Join-Path (Get-Location) "release-assets\chroma-setup-$ver.exe"
           if (-not (Test-Path $setup)) { throw "Installer not produced: $setup" }

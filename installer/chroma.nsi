@@ -12,11 +12,14 @@ SetCompressor /SOLID lzma
 !ifndef VERSION
   !define VERSION "0.2.0"
 !endif
+!ifndef OUTFILE
+  !define OUTFILE "..\release-assets\chroma-setup-${VERSION}.exe"
+!endif
 
 !include "MUI2.nsh"
 
 Name "Chroma ${VERSION}"
-OutFile "release-assets\chroma-setup-${VERSION}.exe"
+OutFile "${OUTFILE}"
 InstallDir "$LOCALAPPDATA\Programs\Chroma"
 InstallDirRegKey HKCU "Software\Chroma" "InstallDir"
 
