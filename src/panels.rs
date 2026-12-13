@@ -83,7 +83,7 @@ fn bool_row(
     cx: &mut Context<ChromaRoot>,
     on_click: impl Fn(&mut ChromaRoot, &mut Window, &mut Context<ChromaRoot>) + 'static,
 ) -> AnyElement {
-    let ctl = toggle(&format!("tog-{id}"), value, theme, on_click);
+    let ctl = toggle(&format!("tog-{id}"), value, theme, cx, on_click);
     setting_row(root, id, name, theme, ctl)
 }
 
