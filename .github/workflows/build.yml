@@ -138,7 +138,7 @@ jobs:
           & "adapter\scripts\package-component.ps1" -HostExecutable $hostExe -HelperExecutable $helperExe -CefPath $env:CEF_PATH -OutputDirectory $stage -HostBuildVersion $ver
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Copy-Item "assets\chroma.ico" $stage -Force
-          foreach ($req in @("chroma.exe", "cef-rs-helper.exe", "libcef.dll", "icudtl.dat")) {
+          foreach ($req in @("chroma.exe", "cef-rs-helper.exe", "libcef.dll", "icudtl.dat", "chroma.ico", "component-runtime.json")) {
             if (-not (Test-Path (Join-Path $stage $req))) { throw "Missing staged file: $req" }
           }
           $size = (Get-ChildItem $stage -Recurse -File | Measure-Object Length -Sum).Sum
@@ -161,7 +161,9 @@ jobs:
           $stage = (Join-Path (Get-Location) "release-staging\app")
           $setupAbs = Join-Path (Get-Location) "release-assets\chroma-setup-$ver.exe"
           New-Item -ItemType Directory -Force -Path (Split-Path $setupAbs) | Out-Null
-          & $makensisExe "/DSTAGE=$stage" "/DVERSION=$ver" "/DOUTFILE=$setupAbs" installer\chroma.nsi
+          $iconAbs = Join-Path (Get-Location) "assets\chroma.ico"
+          Get-ChildItem -LiteralPath $stage | Select-Object -ExpandProperty Name | Where-Object { $_ -match 'ico|runtime|exe' } | ForEach-Object { Write-Host "staged: $_" }
+          & $makensisExe "/DSTAGE=$stage" "/DVERSION=$ver" "/DOUTFILE=$setupAbs" "/DICONFILE=$iconAbs" installer\chroma.nsi
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $setup = Join-Path (Get-Location) "release-assets\chroma-setup-$ver.exe"
           if (-not (Test-Path $setup)) { throw "Installer not produced: $setup" }

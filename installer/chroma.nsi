@@ -23,8 +23,11 @@ OutFile "${OUTFILE}"
 InstallDir "$LOCALAPPDATA\Programs\Chroma"
 InstallDirRegKey HKCU "Software\Chroma" "InstallDir"
 
-!define MUI_ICON "${STAGE}\chroma.ico"
-!define MUI_UNICON "${STAGE}\chroma.ico"
+!ifndef ICONFILE
+  !define ICONFILE "${STAGE}\chroma.ico"
+!endif
+!define MUI_ICON "${ICONFILE}"
+!define MUI_UNICON "${ICONFILE}"
 !define MUI_ABORTWARNING
 !define MUI_FINISHPAGE_RUN "$INSTDIR\chroma.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "Launch Chroma"
