@@ -623,9 +623,30 @@ impl ChromaRoot {
         font_size: f32,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        self.field_el_styled(id, placeholder, theme, height, flex_1, font_size, 10.0, 6.0, false, cx)
+    }
+
+    /// Field box with explicit padding, corner radius and optional bare
+    /// (chromeless) rendering for fields hosted inside a custom pill.
+    #[allow(clippy::too_many_arguments)]
+    pub fn field_el_styled(
+        &mut self,
+        id: FieldId,
+        placeholder: &str,
+        theme: &Theme,
+        height: Option<f32>,
+        flex_1: bool,
+        font_size: f32,
+        pad_x: f32,
+        rounded: f32,
+        bare: bool,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let focused = self.active_field.as_ref() == Some(&id);
         let focus_handle = self.focus.clone();
         let (buffer, cache) = self.parts_for(&id);
+        let mut ft = theme.field_theme();
+        ft.bare = bare;
         let spec = TextFieldRenderSpec {
             id: intern_field_id(&id),
             host: cx.entity(),
@@ -636,12 +657,12 @@ impl ChromaRoot {
             focused,
             multiline: id.multiline(),
             font_size_px: font_size,
-            pad_x_px: 10.0,
+            pad_x_px: pad_x,
             pad_y_px: 5.0,
             height_px: height,
-            rounded_px: 6.0,
+            rounded_px: rounded,
             flex_1,
-            theme: theme.field_theme(),
+            theme: ft,
         };
         let id2 = id.clone();
         render_text_field_box(

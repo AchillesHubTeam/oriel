@@ -65,9 +65,9 @@ fn setting_row(
         .flex_row()
         .items_center()
         .gap(px(10.0))
-        .px(px(10.0))
-        .py(px(7.0))
-        .rounded(px(7.0))
+        .px(px(12.0))
+        .py(px(9.0))
+        .rounded(px(8.0))
         .hover(move |s| s.bg(rgb(theme.hover)))
         .child(div().flex_1().child(label(name.to_string(), 13.0, rgb(theme.ink).into())))
         .child(control)
@@ -119,11 +119,11 @@ fn panel_header(
         .flex_row()
         .items_center()
         .gap(px(8.0))
-        .px(px(14.0))
-        .py(px(10.0))
+        .px(px(16.0))
+        .py(px(12.0))
         .border_b_1()
         .border_color(rgb(theme.line))
-        .child(div().flex_1().child(label(title.to_string(), 14.0, rgb(theme.ink).into())))
+        .child(div().flex_1().child(label(title.to_string(), 13.5, rgb(theme.ink).into())))
         .child(actions)
         .child(icon_btn("panel-close", icons::CLOSE, 16.0, rgb(theme.ink_dim).into(), true, theme, cx, |this, _w, cx| {
             this.overlay = Overlay::None;
@@ -138,22 +138,23 @@ impl ChromaRoot {
     pub fn render_home(&mut self, tab_id: &str, theme: &Theme, cx: &mut Context<Self>) -> AnyElement {
         let fact = HOME_FACTS[self.home_fact_idx % HOME_FACTS.len()];
         div()
-            .flex_1()
-            .min_h_0()
+            .absolute()
+            .inset_0()
             .flex()
             .flex_col()
             .items_center()
             .justify_center()
-            .gap(px(18.0))
+            .gap(px(20.0))
+            .px(px(24.0))
             .bg(rgb(theme.ground))
-            .child(icons::icon(icons::LOGO_COLOR, 72.0, rgb(theme.ink).into()))
+            .child(icons::logo_img(84.0))
             .child(
                 div()
-                    .w(px(560.0))
-                    .max_w_full()
-                    .child(self.field_el(FieldId::Address(tab_id.to_string()), "", theme, Some(44.0), true, 15.0, cx)),
+                    .w_full()
+                    .max_w(px(620.0))
+                    .child(self.field_el_styled(FieldId::Address(tab_id.to_string()), "", theme, Some(48.0), true, 15.0, 16.0, 14.0, false, cx)),
             )
-            .child(label(fact.to_string(), 12.5, rgb(theme.ink_dim).into()))
+            .child(label(fact.to_string(), 12.5, rgb(theme.ink_faint).into()))
             .into_any_element()
     }
 
@@ -171,8 +172,8 @@ impl ChromaRoot {
                 .flex()
                 .flex_row()
                 .items_center()
-                .px(px(14.0))
-                .py(px(8.0))
+                .px(px(16.0))
+                .py(px(10.0))
                 .border_b_1()
                 .border_color(rgb(theme.line))
                 .child(div().flex_1().child(label("Reader", 13.0, rgb(theme.ink).into())))
@@ -185,10 +186,11 @@ impl ChromaRoot {
             .flex_1()
             .overflow_y_scroll()
             .min_h_0()
-            .px(px(48.0))
+            .px(px(24.0))
             .py(px(28.0))
             .flex()
             .flex_col()
+            .items_center()
             .gap(px(14.0));
         if text.trim().is_empty() {
             body = body.child(label("Nothing to read here.", 13.0, rgb(theme.ink_faint).into()));
@@ -198,8 +200,8 @@ impl ChromaRoot {
                 if !p.is_empty() {
                     body = body.child(
                         div()
-                            .w(px(680.0))
-                            .max_w_full()
+                            .w_full()
+                            .max_w(px(700.0))
                             .text_size(px(16.0))
                             .line_height(px(26.0))
                             .text_color(rgb(theme.ink))

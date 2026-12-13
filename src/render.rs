@@ -3,10 +3,38 @@
 use std::time::Duration;
 
 use gpui::{
-    Animation, AnimationExt as _, AnyElement, Context, InteractiveElement as _, IntoElement,
-    MouseButton, MouseDownEvent, MouseMoveEvent, ParentElement as _, Render, Styled as _, Window,
-    div, ease_out_quint, px, rgb,
+    Animation, AnimationExt as _, AnyElement, AppContext as _, Context, InteractiveElement as _,
+    IntoElement, MouseButton, MouseDownEvent, MouseMoveEvent, ParentElement as _, Render,
+    Styled as _, Window, div, ease_out_quint, px, rgb,
 };
+
+/// Effective layout size of the window in logical pixels.
+///
+/// The Windows GPUI backend can report the viewport in device pixels
+/// on scaled displays (scale factor > 1), which makes every
+/// percentage/flex size overflow the physical window: caption buttons
+/// fall off the right edge, the sidebar footer drops below the
+/// screen and centred content shifts right. Detect that case by
+/// comparing against the display's logical visible bounds and
+/// divide by the scale factor.
+fn corrected_viewport(window: &Window, cx: &gpui::App) -> (f32, f32) {
+    let vp = window.viewport_size();
+    let (mut w, mut h): (f32, f32) = (vp.width.into(), vp.height.into());
+    let scale = window.scale_factor();
+    if scale > 1.01 {
+        if let Some(d) = cx.primary_display() {
+            let vb = d.visible_bounds();
+            let (dw, dh): (f32, f32) = (vb.size.width.into(), vb.size.height.into());
+            if dw > 0.0 && w > dw + 4.0 {
+                w /= scale;
+            }
+            if dh > 0.0 && h > dh + 4.0 {
+                h /= scale;
+            }
+        }
+    }
+    (w, h)
+}
 use oriel_model::TabLayout;
 
 use crate::app::{ChromaRoot, Overlay};
@@ -19,12 +47,13 @@ impl Render for ChromaRoot {
         // Drop expired toasts (cheap check each frame).
         self.toasts.retain(|t| t.at.elapsed() < Duration::from_secs(6));
 
+        let (eff_w, eff_h) = corrected_viewport(window, cx);
         let mut root = div()
             .id("root")
             .flex()
             .flex_col()
-            .w_full()
-            .h_full()
+            .w(px(eff_w))
+            .h(px(eff_h))
             .bg(rgb(theme.ground))
             .text_color(rgb(theme.ink))
             .on_key_down(cx.listener(|this, event, window, cx| {
@@ -39,11 +68,10 @@ impl Render for ChromaRoot {
                 }
                 cx.notify();
             }))
-            .on_mouse_move(cx.listener(|this, event: &MouseMoveEvent, window, _cx| {
+            .on_mouse_move(cx.listener(|this, event: &MouseMoveEvent, window, cx| {
                 if this.sidebar_dragging {
-                    let w = window.viewport_size().width;
+                    let (wf, _fh) = corrected_viewport(window, cx);
                     let x: f32 = event.position.x.into();
-                    let wf: f32 = w.into();
                     let width = if this.prefs.sidebar_right { wf - x } else { x };
                     this.prefs.sidebar_width = width.clamp(176.0, 440.0);
                 }
@@ -81,7 +109,9 @@ impl Render for ChromaRoot {
             if self.prefs.sidebar_right {
                 div()
                     .flex_1()
+                    .min_w_0()
                     .min_h_0()
+                    .w_full()
                     .flex()
                     .flex_row()
                     .child(page_col)
@@ -90,7 +120,9 @@ impl Render for ChromaRoot {
             } else {
                 div()
                     .flex_1()
+                    .min_w_0()
                     .min_h_0()
+                    .w_full()
                     .flex()
                     .flex_row()
                     .child(sidebar)
@@ -98,7 +130,7 @@ impl Render for ChromaRoot {
                     .child(page_col)
             }
         } else {
-            div().flex_1().min_h_0().flex().flex_col().child(page_col)
+            div().flex_1().min_w_0().min_h_0().w_full().flex().flex_col().child(page_col)
         };
         root = root.child(body);
 
@@ -153,7 +185,7 @@ impl ChromaRoot {
         col = col.child(self.render_perm_bar(theme, cx));
 
         // Page area.
-        let mut page = div().flex_1().min_h_0().relative().flex().flex_col();
+        let mut page = div().flex_1().min_w_0().min_h_0().w_full().relative().flex().flex_col();
         let active = self.active_tab_id();
         if self.overlay != Overlay::None {
             page = page.child(self.render_overlay_panel(theme, cx));
@@ -181,7 +213,10 @@ impl ChromaRoot {
                     page = page.child(
                         div()
                             .flex_1()
+                            .min_w_0()
                             .min_h_0()
+                            .w_full()
+                            .overflow_hidden()
                             .child(view),
                     );
                 }

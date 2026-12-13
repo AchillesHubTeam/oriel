@@ -68,7 +68,7 @@ fn main() -> std::process::ExitCode {
                 focus: false,
                 window_bounds: Some(WindowBounds::Windowed(Bounds::centered(
                     None,
-                    size(px(1280.0), px(820.0)),
+                    size(px(1180.0), px(720.0)),
                     cx,
                 ))),
                 titlebar: Some(gpui::TitlebarOptions {

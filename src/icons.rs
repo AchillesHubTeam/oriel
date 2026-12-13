@@ -73,6 +73,21 @@ pub fn icon(data: &'static [u8], size: f32, color: Hsla) -> Svg {
         .h(px(size))
 }
 
+/// Full-colour Chroma logo. GPUI's `svg()` element paints every path
+/// with the text colour, so the multi-colour brand mark goes through
+/// the image element (resvg) which preserves the SVG fills.
+pub fn logo_img(size: f32) -> impl gpui::IntoElement {
+    use std::sync::Arc;
+    gpui::img(gpui::ImageSource::Image(Arc::new(gpui::Image {
+        format: gpui::ImageFormat::Svg,
+        bytes: LOGO_COLOR.to_vec(),
+        id: 0x4348524f4d41,
+    })))
+    .flex_shrink_0()
+    .w(px(size))
+    .h(px(size))
+}
+
 /// Icon inside a fixed-size box (handy for alignment in rows).
 pub fn icon_box(data: &'static [u8], size: f32, color: Hsla) -> impl IntoElement {
     gpui::div()

@@ -32,12 +32,12 @@ pub fn icon_btn(
     div()
         .id(id.to_string())
         .flex_shrink_0()
-        .w(px(32.0))
-        .h(px(32.0))
+        .w(px(34.0))
+        .h(px(34.0))
         .flex()
         .items_center()
         .justify_center()
-        .rounded(px(7.0))
+        .rounded(px(8.0))
         .cursor_pointer()
         .hover(move |s| s.bg(rgb(hover)))
         .on_mouse_down(MouseButton::Left, cx.listener(move |this, _event, window, cx| {
@@ -146,12 +146,14 @@ impl ChromaRoot {
         let mut bar = div()
             .id("titlebar")
             .flex_shrink_0()
-            .h(px(40.0))
+            .h(px(44.0))
             .flex()
             .flex_row()
             .items_center()
             .window_control_area(WindowControlArea::Drag)
             .bg(rgb(theme.surface))
+            .border_b_1()
+            .border_color(rgb(theme.line))
             .text_color(rgb(theme.ink))
             .on_mouse_down(
                 MouseButton::Left,
@@ -167,10 +169,10 @@ impl ChromaRoot {
                     .flex()
                     .flex_row()
                     .items_center()
-                    .gap(px(8.0))
-                    .pl(px(12.0))
-                    .child(icons::icon(icons::LOGO_COLOR, 18.0, ink))
-                    .child(label("Chroma", 12.5, ink)),
+                    .gap(px(9.0))
+                    .pl(px(14.0))
+                    .child(icons::logo_img(20.0))
+                    .child(label("Chroma", 13.0, ink)),
             )
             .child(div().flex_1());
         // Window controls (caption buttons, Chrome/Brave style).
@@ -203,7 +205,7 @@ impl ChromaRoot {
         div()
             .id(id.to_string())
             .flex_shrink_0()
-            .w(px(46.0))
+            .w(px(48.0))
             .h_full()
             .flex()
             .items_center()
@@ -226,7 +228,7 @@ impl ChromaRoot {
         div()
             .id("wc-max")
             .flex_shrink_0()
-            .w(px(46.0))
+            .w(px(48.0))
             .h_full()
             .flex()
             .items_center()
@@ -276,6 +278,7 @@ impl ChromaRoot {
             .flex_shrink_0()
             .w(px(width))
             .h_full()
+            .relative()
             .flex()
             .flex_col()
             .bg(rgb(theme.surface))
@@ -287,9 +290,9 @@ impl ChromaRoot {
             .flex_row()
             .items_center()
             .gap(px(if narrow { 0.0 } else { 6.0 }))
-            .px(px(if narrow { 8.0 } else { 10.0 }))
-            .pt(px(6.0))
-            .pb(px(6.0));
+            .px(px(if narrow { 8.0 } else { 12.0 }))
+            .pt(px(10.0))
+            .pb(px(4.0));
         for sp in self.session.spaces.clone().iter() {
             let colour = theme.space_colour(sp.colour);
             let is_active = sp.id == active_space;
@@ -304,7 +307,7 @@ impl ChromaRoot {
                 .py(px(5.0))
                 .rounded(px(16.0))
                 .cursor_pointer()
-                .when(is_active, |d| d.bg(rgb(theme.raised)).border_1().border_color(rgb(theme.line)))
+                .when(is_active, |d| d.bg(rgb(theme.raised)).border_1().border_color(rgb(theme.line_strong)))
                 .on_mouse_down(MouseButton::Left, cx.listener({
                     let sid = sid.clone();
                     move |this, _e, window, cx| {
@@ -331,12 +334,12 @@ impl ChromaRoot {
                 div()
                     .id("space-add")
                     .flex_shrink_0()
-                    .w(px(24.0))
-                    .h(px(24.0))
+                    .w(px(26.0))
+                    .h(px(26.0))
                     .flex()
                     .items_center()
                     .justify_center()
-                    .rounded(px(12.0))
+                    .rounded(px(13.0))
                     .cursor_pointer()
                     .hover(move |s| s.bg(rgb(theme.hover)))
                     .on_mouse_down(MouseButton::Left, cx.listener(move |this, _e, _w, cx| {
@@ -445,7 +448,6 @@ impl ChromaRoot {
         }
 
         if narrow {
-            col = col.child(div().flex_1());
             col = col.child(self.sidebar_bottom(theme, cx, true));
             return col.into_any_element();
         }
@@ -485,7 +487,8 @@ impl ChromaRoot {
             .flex_col()
             .gap(px(2.0))
             .px(px(8.0))
-            .py(px(4.0));
+            .pt(px(6.0))
+            .pb(px(56.0));
         for tid in &tab_ids {
             if let Some(tab) = self.session.tab(tid).cloned() {
                 tab_list = tab_list.child(self.tab_row(&tab, theme, cx));
@@ -503,12 +506,12 @@ impl ChromaRoot {
         div()
             .id(format!("pin-{pid}"))
             .flex_shrink_0()
-            .w(px(34.0))
-            .h(px(34.0))
+            .w(px(36.0))
+            .h(px(36.0))
             .flex()
             .items_center()
             .justify_center()
-            .rounded(px(8.0))
+            .rounded(px(10.0))
             .bg(rgb(theme.raised))
             .border_1()
             .border_color(rgb(theme.line))
@@ -547,9 +550,9 @@ impl ChromaRoot {
             .flex_row()
             .items_center()
             .gap(px(8.0))
-            .px(px(8.0))
-            .py(px(5.0))
-            .rounded(px(6.0))
+            .px(px(10.0))
+            .py(px(6.0))
+            .rounded(px(8.0))
             .cursor_pointer()
             .hover(move |s| s.bg(rgb(theme.hover)))
             .on_mouse_down(MouseButton::Left, cx.listener(move |this, _e, window, cx| {
@@ -581,18 +584,25 @@ impl ChromaRoot {
         let is_active = self.active_tab_id().as_deref() == Some(tab.id.as_str());
         let title = tab_title(self, &tab.id);
         let hover = theme.hover;
+        let title_col = if tab.asleep {
+            theme.ink_faint
+        } else if is_active {
+            theme.ink
+        } else {
+            theme.ink_dim
+        };
         let mut row = div()
             .id(format!("tabrow-{tab_id}"))
             .flex_shrink_0()
+            .h(px(34.0))
             .flex()
             .flex_row()
             .items_center()
-            .gap(px(8.0))
-            .px(px(8.0))
-            .py(px(6.0))
-            .rounded(px(7.0))
+            .gap(px(10.0))
+            .px(px(10.0))
+            .rounded(px(8.0))
             .cursor_pointer()
-            .when(is_active, |d| d.bg(rgb(theme.raised)).border_1().border_color(rgb(theme.line)))
+            .when(is_active, |d| d.bg(rgb(theme.raised)).border_1().border_color(rgb(theme.line_strong)))
             .hover(move |s| s.bg(rgb(hover)))
             .on_mouse_down(MouseButton::Left, cx.listener({
                 let tab_id = tab_id.clone();
@@ -621,7 +631,7 @@ impl ChromaRoot {
                     .flex_1()
                     .overflow_hidden()
                     .text_size(px(12.5))
-                    .text_color(rgb(if tab.asleep { theme.ink_faint } else { theme.ink }))
+                    .text_color(rgb(title_col))
                     .child(title),
             );
         if tab.private {
@@ -654,13 +664,18 @@ impl ChromaRoot {
 
     fn sidebar_bottom(&mut self, theme: &Theme, cx: &mut Context<Self>, narrow: bool) -> AnyElement {
         let mut row = div()
+            .absolute()
+            .bottom(px(0.0))
+            .left(px(0.0))
+            .right(px(0.0))
             .flex_shrink_0()
             .flex()
             .flex_row()
             .items_center()
             .gap(px(2.0))
-            .px(px(8.0))
-            .py(px(8.0))
+            .px(px(10.0))
+            .py(px(9.0))
+            .bg(rgb(theme.surface))
             .border_t_1()
             .border_color(rgb(theme.line));
         if narrow {
@@ -719,7 +734,7 @@ impl ChromaRoot {
             .flex()
             .items_center()
             .justify_center()
-            .rounded(px(7.0))
+            .rounded(px(8.0))
             .cursor_pointer()
             .hover(move |s| s.bg(rgb(hover)))
             .on_mouse_down(MouseButton::Left, cx.listener(move |this, _e, window, cx| {
@@ -776,9 +791,9 @@ impl ChromaRoot {
             .flex_row()
             .items_center()
             .gap(px(8.0))
+            .h(px(32.0))
             .px(px(10.0))
-            .py(px(6.0))
-            .rounded(px(6.0))
+            .rounded(px(8.0))
             .cursor_pointer()
             .hover(move |s| s.bg(rgb(hover)))
             .on_mouse_down(MouseButton::Left, cx.listener(move |this, _e, window, cx| {
@@ -801,7 +816,7 @@ impl ChromaRoot {
         let active_space = self.session.active_space.clone();
         let mut strip = div()
             .flex_shrink_0()
-            .h(px(52.0))
+            .h(px(48.0))
             .flex()
             .flex_row()
             .items_center()
@@ -841,16 +856,16 @@ impl ChromaRoot {
                 div()
                     .id(format!("toptab-{tab_id}"))
                     .flex_shrink_0()
-                    .w(px(176.0))
+                    .w(px(184.0))
                     .h(px(34.0))
                     .flex()
                     .flex_row()
                     .items_center()
-                    .gap(px(7.0))
-                    .px(px(9.0))
-                    .rounded(px(8.0))
+                    .gap(px(8.0))
+                    .px(px(10.0))
+                    .rounded(px(10.0))
                     .cursor_pointer()
-                    .when(is_active, |d| d.bg(rgb(theme.raised)).border_1().border_color(rgb(theme.line)))
+                    .when(is_active, |d| d.bg(rgb(theme.raised)).border_1().border_color(rgb(theme.line_strong)))
                     .hover(move |s| s.bg(rgb(hover)))
                     .on_mouse_down(MouseButton::Left, cx.listener({
                         let tab_id = tab_id.clone();
@@ -919,12 +934,12 @@ impl ChromaRoot {
         let ink = rgb(theme.ink).into();
         let mut bar = div()
             .flex_shrink_0()
-            .h(px(48.0))
+            .h(px(52.0))
             .flex()
             .flex_row()
             .items_center()
             .gap(px(2.0))
-            .px(px(8.0))
+            .px(px(10.0))
             .bg(rgb(theme.surface))
             .border_b_1()
             .border_color(rgb(theme.line));
@@ -962,13 +977,33 @@ impl ChromaRoot {
             let fid = FieldId::Address(tab_id.clone());
             let focused = self.active_field.as_ref() == Some(&fid);
             let bookmarked = self.session.tab(&tab_id).map(|t| self.bookmarks.is_bookmarked(&t.url)).unwrap_or(false);
-            let mut addr_wrap = div().flex_1().relative().flex().flex_row().items_center().gap(px(6.0));
+            let pill_bg = if focused {
+                theme.raised
+            } else if theme.dark {
+                theme.ground
+            } else {
+                theme.raised
+            };
+            let mut addr_wrap = div()
+                .flex_1()
+                .min_w_0()
+                .flex()
+                .flex_row()
+                .items_center()
+                .gap(px(8.0))
+                .h(px(36.0))
+                .px(px(11.0))
+                .rounded(px(10.0))
+                .bg(rgb(pill_bg))
+                .border_2()
+                .border_color(rgb(if focused { theme.accent } else { theme.line }));
             addr_wrap = addr_wrap.child(
                 div()
                     .flex_shrink_0()
                     .flex()
                     .items_center()
                     .justify_center()
+                    .cursor_pointer()
                     .on_mouse_down(MouseButton::Left, cx.listener({
                         let tab_id = tab_id.clone();
                         move |this, _e, _w, cx| {
@@ -989,8 +1024,9 @@ impl ChromaRoot {
             addr_wrap = addr_wrap.child(
                 div()
                     .flex_1()
+                    .min_w_0()
                     .relative()
-                    .child(self.field_el(fid.clone(), "", theme, Some(34.0), true, 13.5, cx))
+                    .child(self.field_el_styled(fid.clone(), "", theme, None, true, 13.5, 2.0, 6.0, true, cx))
                     .when(focused && (!self.suggestions.is_empty() || !self.remote_suggestions.is_empty()), |d| {
                         d.child(self.render_suggestions(theme, cx))
                     }),
@@ -1072,8 +1108,8 @@ impl ChromaRoot {
             .right_0()
             .flex()
             .flex_col()
-            .p(px(4.0))
-            .rounded(px(10.0))
+            .p(px(6.0))
+            .rounded(px(12.0))
             .bg(rgb(theme.raised))
             .border_1()
             .border_color(rgb(theme.line))
@@ -1100,8 +1136,8 @@ impl ChromaRoot {
                 .items_center()
                 .gap(px(10.0))
                 .px(px(10.0))
-                .py(px(7.0))
-                .rounded(px(7.0))
+                .py(px(8.0))
+                .rounded(px(8.0))
                 .cursor_pointer()
                 .when(is_sel, |d| d.bg(rgb(theme.hover)))
                 .on_mouse_down(MouseButton::Left, cx.listener(move |this, _e, window, cx| {
@@ -1136,13 +1172,13 @@ impl ChromaRoot {
     fn render_app_menu(&mut self, theme: &Theme, cx: &mut Context<Self>) -> AnyElement {
         let mut card = div()
             .absolute()
-            .top(px(36.0))
+            .top(px(40.0))
             .right_0()
-            .w(px(248.0))
+            .w(px(256.0))
             .flex()
             .flex_col()
-            .p(px(6.0))
-            .rounded(px(10.0))
+            .p(px(8.0))
+            .rounded(px(12.0))
             .bg(rgb(theme.raised))
             .border_1()
             .border_color(rgb(theme.line))
@@ -1210,8 +1246,8 @@ impl ChromaRoot {
                 cx.notify();
             }));
         if !self.gm_menus.is_empty() {
-            card = card.child(div().h(px(1.0)).my(px(4.0)).bg(rgb(theme.line)));
-            card = card.child(label("Userscripts", 11.0, rgb(theme.ink_faint).into()));
+            card = card.child(div().h(px(1.0)).my(px(6.0)).bg(rgb(theme.line)));
+            card = card.child(div().px(px(10.0)).pb(px(2.0)).child(label("Userscripts", 11.0, rgb(theme.ink_faint).into())));
             for m in self.gm_menus.clone() {
                 let reg = m.reg;
                 card = card.child(self.menu_row(&format!("gm-menu-{reg}"), &m.name, theme, cx, move |this, _w, cx| {
@@ -1227,12 +1263,12 @@ impl ChromaRoot {
     pub fn render_bookmarks_bar(&mut self, theme: &Theme, cx: &mut Context<Self>) -> AnyElement {
         let mut bar = div()
             .flex_shrink_0()
-            .h(px(30.0))
+            .h(px(32.0))
             .flex()
             .flex_row()
             .items_center()
             .gap(px(2.0))
-            .px(px(8.0))
+            .px(px(10.0))
             .bg(rgb(theme.ground))
             .border_b_1()
             .border_color(rgb(theme.line))
@@ -1249,9 +1285,9 @@ impl ChromaRoot {
                     .flex_row()
                     .items_center()
                     .gap(px(6.0))
-                    .px(px(8.0))
-                    .py(px(3.0))
-                    .rounded(px(6.0))
+                    .px(px(9.0))
+                    .py(px(4.0))
+                    .rounded(px(7.0))
                     .cursor_pointer()
                     .hover(move |s| s.bg(rgb(theme.hover)))
                     .on_mouse_down(MouseButton::Left, cx.listener(move |this, e: &MouseDownEvent, window, cx| {
@@ -1265,7 +1301,7 @@ impl ChromaRoot {
                     }))
                     .child(letter_tile(
                         b.title.chars().next().unwrap_or('•').to_ascii_uppercase(),
-                        15.0,
+                        16.0,
                         theme.hover,
                         rgb(theme.ink_dim).into(),
                     ))
@@ -1284,12 +1320,12 @@ impl ChromaRoot {
             .flex_row()
             .items_center()
             .gap(px(6.0))
-            .px(px(10.0))
-            .py(px(6.0))
+            .px(px(12.0))
+            .py(px(8.0))
             .bg(rgb(theme.raised))
             .border_t_1()
             .border_color(rgb(theme.line))
-            .child(div().w(px(220.0)).child(self.field_el(FieldId::Find(tab_id.to_string()), "", theme, Some(28.0), false, 12.5, cx)))
+            .child(div().w(px(240.0)).child(self.field_el(FieldId::Find(tab_id.to_string()), "", theme, Some(30.0), false, 12.5, cx)))
             .child(label(status, 12.0, rgb(theme.ink_dim).into()))
             .child(icon_btn("find-prev", icons::CHEV_UP, 16.0, rgb(theme.ink).into(), true, theme, cx, {
                 let tid = tid.clone();

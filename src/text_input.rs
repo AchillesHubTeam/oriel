@@ -263,6 +263,9 @@ pub(crate) struct TextFieldTheme {
     pub placeholder_color: Hsla,
     pub selection_bg: u32,
     pub caret_color: Hsla,
+    /// Bare fields draw no background or border of their own; the host
+    /// container provides the chrome (used for the address pill).
+    pub bare: bool,
 }
 
 impl TextFieldTheme {
@@ -279,6 +282,7 @@ impl TextFieldTheme {
             placeholder_color: hsla(0.0, 0.0, 0.45, 1.0),
             selection_bg: 0x5e35b138,
             caret_color: rgb(0x5e35b1).into(),
+            bare: false,
         }
     }
 
@@ -296,6 +300,7 @@ impl TextFieldTheme {
             placeholder_color: hsla(215.0 / 360.0, 0.16, 0.56, 1.0),
             selection_bg: 0x3b82f64d,
             caret_color: rgb(0x60a5fa).into(),
+            bare: false,
         }
     }
 }
@@ -798,21 +803,25 @@ fn render_text_field_box_inner<V: EntityInputHandler>(
         .rounded(px(spec.rounded_px))
         .text_size(px(spec.font_size_px))
         .text_color(spec.theme.text_color)
-        .bg(rgb(if spec.focused {
-            spec.theme.bg_focused
-        } else {
-            spec.theme.bg_idle
-        }))
+        .px(px(spec.pad_x_px))
+        .py(px(spec.pad_y_px))
+        .when(!spec.theme.bare, |d| {
+            d.bg(rgb(if spec.focused {
+                spec.theme.bg_focused
+            } else {
+                spec.theme.bg_idle
+            }))
+        })
         .when(spec.flex_1, |d| d.flex_1())
         .when(!spec.multiline, |d| d.flex().items_center())
         .when_some(spec.height_px, |d, h| d.h(px(h)))
-        .when(spec.focused, |d| {
+        .when(spec.focused && !spec.theme.bare, |d| {
             d.border_2()
                 .border_color(rgb(spec.theme.border_focus))
                 .px(px((spec.pad_x_px - 1.0).max(0.0)))
                 .py(px((spec.pad_y_px - 1.0).max(0.0)))
         })
-        .when(!spec.focused, |d| {
+        .when(!spec.focused && !spec.theme.bare, |d| {
             let hover_bg = spec.theme.bg_hover;
             let hover_border = spec.theme.border_hover;
             d.border_1()
@@ -831,7 +840,7 @@ fn render_text_field_box_inner<V: EntityInputHandler>(
         .on_mouse_down(MouseButton::Left, cx.listener(on_mouse_down))
         .child(canvas_element);
 
-    if spec.focused {
+    if spec.focused && !spec.theme.bare {
         let ring_color = spec.theme.focus_ring;
         box_el
             .with_animation(
