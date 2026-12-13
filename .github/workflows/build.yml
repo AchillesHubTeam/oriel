@@ -38,8 +38,6 @@ jobs:
     env:
       CARGO_TARGET_DIR: C:\t
       CARGO_INCREMENTAL: 0
-      RUSTC_WRAPPER: sccache
-      SCCACHE_CACHE_SIZE: 15G
       CL: /utf-8
       CEF_PATH: C:\cef\156.0.31_windows_x86_64
     steps:
@@ -78,10 +76,6 @@ jobs:
           cache-directories: |
             C:\t
           cache-on-failure: true
-
-      - uses: mozilla-actions/sccache-action@v0.0.7
-        with:
-          version: "v0.10.0"
 
       - name: Cache exported CEF SDK
         id: cache-cef
@@ -168,9 +162,13 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           choco install nsis -y --no-progress | Out-Null
+          $env:PATH = [System.Environment]::GetEnvironmentVariable('PATH', 'Machine') + ';' + [System.Environment]::GetEnvironmentVariable('PATH', 'User') + ';' + $env:PATH
+          $makensisCmd = Get-Command makensis -ErrorAction SilentlyContinue
+          $makensisExe = if ($makensisCmd) { $makensisCmd.Source } else { @('C:\Program Files (x86)\NSIS\makensis.exe', 'C:\Program Files\NSIS\makensis.exe') | Where-Object { Test-Path $_ } | Select-Object -First 1 }
+          if (-not $makensisExe) { throw 'makensis not found after NSIS install' }
           $ver = '${{ steps.ver.outputs.version }}'
           $stage = (Join-Path (Get-Location) "release-staging\app")
-          makensis "/DSTAGE=$stage" "/DVERSION=$ver" installer\chroma.nsi
+          & $makensisExe "/DSTAGE=$stage" "/DVERSION=$ver" installer\chroma.nsi
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $setup = Join-Path (Get-Location) "release-assets\chroma-setup-$ver.exe"
           if (-not (Test-Path $setup)) { throw "Installer not produced: $setup" }
